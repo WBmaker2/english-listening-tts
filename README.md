@@ -1,0 +1,70 @@
+# 영어 듣기 플레이어
+
+수업 전에 영어 문장을 입력해 두고, 수업 중 버튼 한 번으로 원어민 발음으로 들려주는 교실용 웹앱입니다.
+
+- **사용 안내**: [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
+- **Gemini API 키 안내**: [docs/GEMINI_API_KEY_GUIDE.md](docs/GEMINI_API_KEY_GUIDE.md)
+- **설계 문서**: [docs/DESIGN.md](docs/DESIGN.md)
+- **업데이트 내역**: [docs/UPDATELOG.md](docs/UPDATELOG.md)
+- **현재 상태**: v0.1.0 구현 완료
+- **배포 주소**: https://wbmaker2.github.io/english-listening-tts/
+
+## 주요 기능
+
+- 문장 세트 만들기·편집·복제·삭제, 자동 저장
+- 문장별 미리 듣기, 전체 재생, 간격·반복·속도·순서 섞기
+- 수업 모드(큰 화면), 문제 모드(텍스트 가리기·정답 보기)
+- 키보드 단축키, 전체 화면, 화면 꺼짐 방지
+- 무료 브라우저 음성(Web Speech API)
+- 선택형 Gemini 3.8 Flash-Lite / Flash TTS
+  - 사용자가 발급받은 API 키를 설정에 입력
+  - 서버·잠금 코드 없이 브라우저에서 직접 호출
+  - IndexedDB 오디오 캐시, 다음 문장 미리 불러오기
+  - 실패·무료 한도 초과 시 브라우저 음성 자동 대체
+- JSON 전체/개별 내보내기·가져오기 (API 키는 포함하지 않음)
+- 업데이트 내역 모달
+
+## 로컬 실행
+
+```bash
+npm install
+npm run dev
+```
+
+- 터미널에 표시되는 주소(기본 http://127.0.0.1:5173)를 엽니다.
+- Node.js 20 이상 권장
+
+## 테스트와 빌드
+
+```bash
+npm test
+npm run build
+```
+
+- 단위 테스트 28개
+- `tsc --noEmit` 타입 검사 + Vite 프로덕션 빌드
+
+## GitHub Pages 배포
+
+1. 이 폴더를 GitHub 저장소 `english-listening-tts`에 올립니다.
+2. 저장소 **Settings → Pages → Build and deployment → Source**를 **GitHub Actions**로 설정합니다.
+3. `main` 브랜치에 push하면 `.github/workflows/deploy.yml`이 테스트·빌드·배포를 실행합니다.
+4. 배포 주소는 `https://wbmaker2.github.io/english-listening-tts/`가 됩니다.
+5. 배포 후 이 README와 `docs/USER_GUIDE.md`에 실제 주소를 적습니다.
+
+> API 키는 GitHub Actions, 저장소, 빌드 파일에 넣지 않습니다. 각 사용자가 앱 설정에서 자기 키를 입력합니다.
+
+## 데이터와 개인정보
+
+- 문장 세트와 설정은 브라우저 `localStorage`에만 저장됩니다.
+- Gemini 음성을 쓸 때만 문장 텍스트가 Google Gemini로 전송됩니다.
+- 학생 개인정보, 점수, 음성 녹음을 수집하지 않습니다.
+- 무료 티어는 입력 내용이 Google 제품 개선에 사용될 수 있습니다. 민감한 문장은 브라우저 음성을 사용하세요.
+
+## 브라우저
+
+- Chrome·Edge 최신 버전
+- Safari 17 이상, iPadOS 17 이상
+- Android Chrome
+
+브라우저 음성의 종류와 품질은 운영체제에 따라 다릅니다. Windows Edge의 Natural 음성이나 macOS의 Premium 음성을 권장합니다.

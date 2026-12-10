@@ -1,0 +1,90 @@
+:root {
+  color-scheme: light;
+  --ink: #14213d;
+  --ink-soft: #3e4a63;
+  --ink-muted: #6f7890;
+  --paper: #f7f4ec;
+  --paper-deep: #eee9dc;
+  --card: #fffdf8;
+  --card-strong: #ffffff;
+  --line: #ded7c8;
+  --line-strong: #cfc5b2;
+  --accent: #f2a93b;
+  --accent-strong: #dc8f17;
+  --accent-soft: #fce7bf;
+  --teal: #2a9d8f;
+  --teal-soft: #d9f0ea;
+  --danger: #c2410c;
+  --danger-soft: #fbe3d9;
+  --player-bg: #0c1526;
+  --player-bg-soft: #14213d;
+  --player-ink: #f8f3e7;
+  --player-muted: #a9b3c8;
+  --player-line: rgba(248, 243, 231, 0.14);
+  --shadow-sm: 0 1px 2px rgba(20, 33, 61, 0.06);
+  --shadow-md: 0 14px 34px -22px rgba(20, 33, 61, 0.35);
+  --shadow-lg: 0 30px 70px -34px rgba(20, 33, 61, 0.45);
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+  --font-ui: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI",
+    system-ui, sans-serif;
+  --font-english: "Avenir Next", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --max-width: 1180px;
+  --focus: 0 0 0 3px rgba(42, 157, 143, 0.35);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #f1eadb;
+  --ink-soft: #c8c1b3;
+  --ink-muted: #9b968c;
+  --paper: #111a2c;
+  --paper-deep: #0d1524;
+  --card: #172238;
+  --card-strong: #1c2942;
+  --line: #2b3850;
+  --line-strong: #3a4862;
+  --accent: #f2a93b;
+  --accent-strong: #ffc05a;
+  --accent-soft: rgba(242, 169, 59, 0.18);
+  --teal: #5ec7b9;
+  --teal-soft: rgba(94, 199, 185, 0.16);
+  --danger: #fb8a63;
+  --danger-soft: rgba(251, 138, 99, 0.14);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 14px 34px -22px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 30px 70px -34px rgba(0, 0, 0, 0.8);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ink: #f1eadb;
+    --ink-soft: #c8c1b3;
+    --ink-muted: #9b968c;
+    --paper: #111a2c;
+    --paper-deep: #0d1524;
+    --card: #172238;
+    --card-strong: #1c2942;
+    --line: #2b3850;
+    --line-strong: #3a4862;
+    --accent: #f2a93b;
+    --accent-strong: #ffc05a;
+    --accent-soft: rgba(242, 169, 59, 0.18);
+    --teal: #5ec7b9;
+    --teal-soft: rgba(94, 199, 185, 0.16);
+    --danger: #fb8a63;
+    --danger-soft: rgba(251, 138, 99, 0.14);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
+    --shadow-md: 0 14px 34px -22px rgba(0, 0, 0, 0.6);
+    --shadow-lg: 0 30px 70px -34px rgba(0, 0, 0, 0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion: 0.001ms;
+  }
+}
