@@ -428,6 +428,48 @@ h3 {
   font-size: 0.78rem;
 }
 
+.voice-select {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  min-width: 0;
+}
+
+.voice-select select {
+  width: 100%;
+}
+
+.voice-more-button {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--teal);
+  font-size: 0.7rem;
+  font-weight: 750;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.voice-more-button:hover:not(:disabled) {
+  color: var(--accent-strong);
+}
+
+.voice-more-button:disabled {
+  color: var(--ink-muted);
+  text-decoration: none;
+  cursor: default;
+}
+
+.field-hint {
+  color: var(--ink-muted);
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
 .link-button:hover,
 .inline-link:hover {
   color: var(--accent-strong);
@@ -2360,6 +2402,28 @@ input[type="range"] {
 
 .voice-dock select {
   max-width: 250px;
+}
+
+.voice-select-player {
+  min-width: 0;
+}
+
+.voice-select-player select {
+  max-width: 250px;
+}
+
+.voice-select-player .voice-more-button {
+  color: var(--player-muted);
+  font-size: 0.62rem;
+  text-decoration-color: rgba(169, 179, 200, 0.5);
+}
+
+.voice-select-player .voice-more-button:hover:not(:disabled) {
+  color: var(--accent);
+}
+
+.voice-select-player .voice-more-button:disabled {
+  color: rgba(169, 179, 200, 0.55);
 }
 
 .dock-check {

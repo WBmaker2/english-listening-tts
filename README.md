@@ -6,7 +6,7 @@
 - **Gemini API 키 안내**: [docs/GEMINI_API_KEY_GUIDE.md](docs/GEMINI_API_KEY_GUIDE.md)
 - **설계 문서**: [docs/DESIGN.md](docs/DESIGN.md)
 - **업데이트 내역**: [docs/UPDATELOG.md](docs/UPDATELOG.md)
-- **현재 상태**: v0.2.0 구현 완료
+- **현재 상태**: v0.2.1 구현 완료
 - **배포 주소**: https://wbmaker2.github.io/english-listening-tts/
 
 ## 주요 기능
@@ -14,6 +14,7 @@
 - 문장 세트 만들기·편집·복제·삭제, 자동 저장
 - 문장별 미리 듣기, 전체 재생, 간격·반복·속도·순서 섞기
 - **문장별 간격·반복 설정, 발음 교정용 읽기 텍스트**
+- **목소리 선택 정리**: 교육용 추천 음성을 먼저 보여 주고, 나머지는 ‘더 많은 목소리’로 접어서 표시. 장난스러운 음성은 목록에서 제외
 - **여러 문장 붙여넣기·CSV/TSV 가져오기·중복 제외·끌어서 순서 변경**
 - 수업 모드(큰 화면), 문제 모드(텍스트 가리기·정답 보기)
 - **평가용 답안 작성 타이머, 시험 잠금, 정답 확인, 답안지·정답지 인쇄**
@@ -47,7 +48,7 @@ npm test
 npm run build
 ```
 
-- 단위 테스트 38개
+- 단위 테스트 43개
 - `tsc --noEmit` 타입 검사 + Vite 프로덕션 빌드
 
 ## GitHub Pages 배포

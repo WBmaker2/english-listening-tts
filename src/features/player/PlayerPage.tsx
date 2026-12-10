@@ -18,6 +18,7 @@ import {
 import { printAnswerSheet } from '../../lib/print';
 import { Icon } from '../../components/icons';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { VoiceSelect } from '../../components/VoiceSelect';
 import { AudioPrepDialog } from './AudioPrepDialog';
 
 type WakeLockLike = {
@@ -117,7 +118,6 @@ export function PlayerPage() {
 
   const savedVoiceId = lesson?.settings.voiceId ?? null;
   const voiceId = resolveVoiceId(voices, savedVoiceId, preferences.engineMode);
-
   useEffect(() => {
     if (!lesson) return;
     controller.setOptions({
@@ -483,9 +483,6 @@ export function PlayerPage() {
     }));
   };
 
-  const savedVoiceMissing =
-    Boolean(savedVoiceId) && !voices.some((voice) => voice.id === savedVoiceId);
-
   return (
     <div className="player-shell">
       <header className="player-top">
@@ -688,42 +685,16 @@ export function PlayerPage() {
           <span style={{ width: `${Math.min(100, Math.max(0, progressPercent))}%` }} />
         </div>
         <div className="player-dock-row">
-          <label className="dock-field voice-dock">
+          <div className="dock-field voice-dock">
             <span>목소리</span>
-            <select
+            <VoiceSelect
+              voices={voices}
               value={voiceId}
-              onChange={(event) => updateSettings({ voiceId: event.target.value })}
+              onChange={(nextVoice) => updateSettings({ voiceId: nextVoice })}
               disabled={locked}
-            >
-              {savedVoiceMissing ? (
-                <option value={savedVoiceId ?? ''}>
-                  {savedVoiceId?.startsWith('gemini:')
-                    ? `Gemini ${savedVoiceId.slice(7)} (키 필요)`
-                    : '저장된 음성'}
-                </option>
-              ) : null}
-              <optgroup label="브라우저 음성">
-                {voices
-                  .filter((voice) => voice.engine === 'browser')
-                  .map((voice) => (
-                    <option key={voice.id} value={voice.id}>
-                      {voice.name} · {voice.lang}
-                    </option>
-                  ))}
-              </optgroup>
-              {voices.some((voice) => voice.engine === 'gemini') ? (
-                <optgroup label="Gemini 음성">
-                  {voices
-                    .filter((voice) => voice.engine === 'gemini')
-                    .map((voice) => (
-                      <option key={voice.id} value={voice.id}>
-                        {voice.name} · {voice.description ?? 'Gemini'}
-                      </option>
-                    ))}
-                </optgroup>
-              ) : null}
-            </select>
-          </label>
+              variant="player"
+            />
+          </div>
           <label className="dock-field">
             <span>속도</span>
             <select

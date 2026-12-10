@@ -9,6 +9,7 @@ import { Icon } from '../../components/icons';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { AppHeader } from '../../components/AppHeader';
 import { PasteSentencesModal } from './PasteSentencesModal';
+import { VoiceSelect } from '../../components/VoiceSelect';
 
 export function LessonEditorPage() {
   const { id } = useParams<{ id: string }>();
@@ -87,8 +88,6 @@ export function LessonEditorPage() {
 
   const savedVoiceId = lesson.settings.voiceId;
   const defaultVoiceId = savedVoiceId ?? chooseDefaultVoice(voices, preferences.engineMode);
-  const savedVoiceMissing =
-    Boolean(savedVoiceId) && !voices.some((voice) => voice.id === savedVoiceId);
   const validSentences = lesson.sentences.filter(
     (sentence) => sentence.text.trim() || sentence.speakText?.trim(),
   );
@@ -264,44 +263,17 @@ export function LessonEditorPage() {
         </section>
 
         <section className="editor-settings" aria-label="재생 설정">
-          <label className="field voice-field">
+          <div className="field voice-field">
             <span className="field-label">목소리</span>
-            <select
-              className="input"
+            <VoiceSelect
+              voices={voices}
               value={defaultVoiceId}
-              onChange={(event) => patchSettings({ voiceId: event.target.value })}
+              onChange={(voiceId) => patchSettings({ voiceId })}
               disabled={voicesLoading}
-            >
-              {voicesLoading ? <option>음성 목록 불러오는 중…</option> : null}
-              {savedVoiceMissing ? (
-                <option value={savedVoiceId ?? ''}>
-                  {savedVoiceId?.startsWith('gemini:')
-                    ? `Gemini ${savedVoiceId.slice(7)} (키 필요)`
-                    : '저장된 음성'}
-                </option>
-              ) : null}
-              <optgroup label="브라우저 음성 (무료)">
-                {voices
-                  .filter((voice) => voice.engine === 'browser')
-                  .map((voice) => (
-                    <option key={voice.id} value={voice.id}>
-                      {voice.name} · {voice.lang}
-                      {voice.natural ? ' · 자연 음성' : ''}
-                    </option>
-                  ))}
-              </optgroup>
-              {voices.some((voice) => voice.engine === 'gemini') ? (
-                <optgroup label="Gemini 음성 (API 키 필요)">
-                  {voices
-                    .filter((voice) => voice.engine === 'gemini')
-                    .map((voice) => (
-                      <option key={voice.id} value={voice.id}>
-                        {voice.name} · {voice.description ?? 'Gemini'}
-                      </option>
-                    ))}
-                </optgroup>
-              ) : null}
-            </select>
+            />
+            {voicesLoading ? (
+              <span className="field-hint">음성 목록 불러오는 중…</span>
+            ) : null}
             {!apiKey ? (
               <button
                 type="button"
@@ -311,7 +283,7 @@ export function LessonEditorPage() {
                 Gemini 음성을 쓰려면 API 키를 설정하세요
               </button>
             ) : null}
-          </label>
+          </div>
 
           <label className="field rate-field">
             <span className="field-label">

@@ -225,7 +225,7 @@ export function LessonListPage() {
       </main>
 
       <footer className="app-footer">
-        <span>영어 듣기 플레이어 v0.2.0</span>
+        <span>영어 듣기 플레이어 v0.2.1</span>
         <span>브라우저 음성은 무료 · Gemini 음성은 선택</span>
       </footer>
 
