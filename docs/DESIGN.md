@@ -6,9 +6,9 @@
 | 앱 이름(가칭) | 영어 듣기 플레이어 |
 | 작성일 | 2026-12-10 |
 | 문서 버전 | 0.3 |
-| 구현 버전 | 0.1.0 |
+| 구현 버전 | 0.2.0 |
 | 배포 주소 | https://wbmaker2.github.io/english-listening-tts/ |
-| 상태 | 구현·배포 완료 (v0.1.0) |
+| 상태 | 구현·배포 완료 (v0.2.0) |
 
 ---
 
@@ -616,6 +616,7 @@ type LessonSettings = {
   gapSeconds: number;         // 1 ~ 10
   repeatCount: number;        // 1 ~ 3
   shuffle: boolean;
+  answerSeconds: number;      // 0(간격 사용) 또는 10~60초
 };
 
 type Sentence = {
@@ -623,8 +624,9 @@ type Sentence = {
   text: string;               // 1 ~ 500자
   translation?: string;
   note?: string;
-  gapSeconds?: number;        // 후속: 문장별 재정의
-  repeatCount?: number;       // 후속: 문장별 재정의
+  speakText?: string;         // 화면 문장과 다르게 TTS로 읽을 텍스트
+  gapSeconds?: number;        // 문장별 간격 재정의
+  repeatCount?: number;       // 문장별 반복 재정의
 };
 ```
 
@@ -884,6 +886,8 @@ type Sentence = {
 ---
 
 ## 13. 개발 단계
+
+> **2026-12-10 v0.2.0 구현 완료**: 문장별 간격·반복, 이어 듣기, 발음 교정 텍스트, 평가 타이머·잠금·답안지 인쇄, 여러 문장 붙여넣기·CSV 가져오기, 오디오 미리 준비, PWA 오프라인을 추가했다.
 
 ### 1단계 — 기반과 자료 관리
 

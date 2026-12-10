@@ -8,6 +8,7 @@ import { newSentence, lessonDisplayTitle } from '../../lib/utils';
 import { Icon } from '../../components/icons';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { AppHeader } from '../../components/AppHeader';
+import { PasteSentencesModal } from './PasteSentencesModal';
 
 export function LessonEditorPage() {
   const { id } = useParams<{ id: string }>();
@@ -31,6 +32,8 @@ export function LessonEditorPage() {
   const [previewingId, setPreviewingId] = useState<string | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const previewAbort = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -86,7 +89,9 @@ export function LessonEditorPage() {
   const defaultVoiceId = savedVoiceId ?? chooseDefaultVoice(voices, preferences.engineMode);
   const savedVoiceMissing =
     Boolean(savedVoiceId) && !voices.some((voice) => voice.id === savedVoiceId);
-  const validSentences = lesson.sentences.filter((sentence) => sentence.text.trim());
+  const validSentences = lesson.sentences.filter(
+    (sentence) => sentence.text.trim() || sentence.speakText?.trim(),
+  );
   const canPlay = validSentences.length > 0;
 
   const patchSettings = (patch: Partial<LessonSettings>) => {
@@ -134,8 +139,20 @@ export function LessonEditorPage() {
     });
   };
 
+  const moveSentenceTo = (from: number, to: number) => {
+    if (from === to || from < 0 || to < 0) return;
+    updateLesson(lesson.id, (current) => {
+      const sentences = [...current.sentences];
+      const [item] = sentences.splice(from, 1);
+      if (!item) return current;
+      sentences.splice(Math.min(to, sentences.length), 0, item);
+      return { ...current, sentences };
+    });
+  };
+
   const handlePreview = async (sentence: Sentence) => {
-    if (!sentence.text.trim()) {
+    const speakText = sentence.speakText?.trim() || sentence.text.trim();
+    if (!speakText) {
       showToast('문장을 먼저 입력해 주세요.', 'error');
       return;
     }
@@ -149,7 +166,7 @@ export function LessonEditorPage() {
     previewAbort.current = controller;
     setPreviewingId(sentence.id);
     try {
-      await engine.speak(sentence.text, {
+      await engine.speak(speakText, {
         voiceId: defaultVoiceId,
         rate: lesson.settings.rate,
         volume: 1,
@@ -346,6 +363,24 @@ export function LessonEditorPage() {
             </select>
           </label>
 
+          <label className="field">
+            <span className="field-label">답안 시간</span>
+            <select
+              className="input"
+              value={lesson.settings.answerSeconds}
+              onChange={(event) =>
+                patchSettings({ answerSeconds: Number(event.target.value) })
+              }
+            >
+              <option value={0}>간격 사용</option>
+              {[10, 15, 20, 30, 45, 60].map((value) => (
+                <option key={value} value={value}>
+                  {value}초
+                </option>
+              ))}
+            </select>
+          </label>
+
           <label className="checkbox shuffle-check">
             <input
               type="checkbox"
@@ -372,11 +407,28 @@ export function LessonEditorPage() {
           <div className="sentence-list">
             {lesson.sentences.map((sentence, index) => (
               <article
-                className="sentence-row"
+                className={`sentence-row ${draggedIndex === index ? 'is-dragging' : ''}`}
                 key={sentence.id}
                 data-sentence-id={sentence.id}
               >
-                <div className="sentence-number" aria-hidden="true">
+                <div
+                  className="sentence-number"
+                  draggable
+                  title="끌어서 순서 변경"
+                  onDragStart={(event) => {
+                    setDraggedIndex(index);
+                    event.dataTransfer.effectAllowed = 'move';
+                  }}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    if (draggedIndex !== null) {
+                      moveSentenceTo(draggedIndex, index);
+                    }
+                    setDraggedIndex(null);
+                  }}
+                  onDragEnd={() => setDraggedIndex(null)}
+                >
                   {index + 1}
                 </div>
                 <div className="sentence-body">
@@ -393,7 +445,13 @@ export function LessonEditorPage() {
                   />
                   <details className="sentence-details">
                     <summary>
-                      뜻 · 메모
+                      뜻 · 발음 · 메모
+                      {sentence.speakText?.trim() ? (
+                        <span className="detail-chip">발음 교정</span>
+                      ) : null}
+                      {sentence.gapSeconds || sentence.repeatCount ? (
+                        <span className="detail-chip">개별 설정</span>
+                      ) : null}
                       {(sentence.translation?.trim() || sentence.note?.trim()) && (
                         <span className="detail-dot" aria-label="내용 있음" />
                       )}
@@ -427,6 +485,68 @@ export function LessonEditorPage() {
                           }
                         />
                       </label>
+                      <label className="field field-full">
+                        <span className="field-label">TTS 읽기 텍스트</span>
+                        <input
+                          className="input"
+                          value={sentence.speakText ?? ''}
+                          placeholder="비우면 위 문장을 그대로 읽습니다. 예: I read → I red"
+                          maxLength={500}
+                          onChange={(event) =>
+                            updateSentence(sentence.id, {
+                              speakText: event.target.value,
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="field">
+                        <span className="field-label">문장 간격</span>
+                        <select
+                          className="input"
+                          value={sentence.gapSeconds ?? ''}
+                          onChange={(event) =>
+                            updateSentence(sentence.id, {
+                              gapSeconds:
+                                event.target.value === ''
+                                  ? undefined
+                                  : Number(event.target.value),
+                            })
+                          }
+                        >
+                          <option value="">
+                            전체 설정 ({lesson.settings.gapSeconds}초)
+                          </option>
+                          {[1, 2, 3, 4, 5, 6, 8, 10].map((value) => (
+                            <option key={value} value={value}>
+                              {value}초
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="field">
+                        <span className="field-label">문장 반복</span>
+                        <select
+                          className="input"
+                          value={sentence.repeatCount ?? ''}
+                          onChange={(event) =>
+                            updateSentence(sentence.id, {
+                              repeatCount:
+                                event.target.value === ''
+                                  ? undefined
+                                  : Number(event.target.value),
+                            })
+                          }
+                        >
+                          <option value="">
+                            전체 설정 ({lesson.settings.repeatCount}회)
+                          </option>
+                          {[1, 2, 3].map((value) => (
+                            <option key={value} value={value}>
+                              {value}회
+                            </option>
+                          ))}
+                        </select>
+                      </label>
                     </div>
                   </details>
                 </div>
@@ -440,7 +560,9 @@ export function LessonEditorPage() {
                         ? `${index + 1}번 문장 미리 듣기 정지`
                         : `${index + 1}번 문장 미리 듣기`
                     }
-                    disabled={!sentence.text.trim()}
+                    disabled={
+                      !sentence.text.trim() && !sentence.speakText?.trim()
+                    }
                   >
                     <Icon
                       name={previewingId === sentence.id ? 'stop' : 'play'}
@@ -480,10 +602,20 @@ export function LessonEditorPage() {
             ))}
           </div>
 
-          <button type="button" className="add-sentence" onClick={addSentence}>
-            <Icon name="plus" size={19} />
-            문장 추가
-          </button>
+          <div className="sentence-add-row">
+            <button type="button" className="add-sentence" onClick={addSentence}>
+              <Icon name="plus" size={19} />
+              문장 추가
+            </button>
+            <button
+              type="button"
+              className="add-sentence"
+              onClick={() => setPasteOpen(true)}
+            >
+              <Icon name="upload" size={19} />
+              여러 문장 붙여넣기
+            </button>
+          </div>
         </section>
 
         <div className="editor-bottom">
@@ -514,6 +646,10 @@ export function LessonEditorPage() {
           </div>
         </div>
       </main>
+
+      {pasteOpen ? (
+        <PasteSentencesModal lesson={lesson} onClose={() => setPasteOpen(false)} />
+      ) : null}
 
       <ConfirmDialog
         open={deleteOpen}

@@ -3,10 +3,22 @@ import { Link, useParams } from 'react-router-dom';
 import { useAppStore } from '../../state/AppStore';
 import type { TtsVoice } from '../../tts';
 import { PlaybackController, type PlaybackSnapshot } from '../../player/PlaybackController';
-import { buildQueue, buildSingleItem } from '../../player/queue';
+import {
+  buildQueue,
+  buildSingleItem,
+  withGapOverride,
+  type QueueItem,
+} from '../../player/queue';
 import { resolveVoiceId } from '../../lib/voice';
-import { isButtonTarget, isEditableTarget, lessonDisplayTitle } from '../../lib/utils';
+import {
+  isButtonTarget,
+  isEditableTarget,
+  lessonDisplayTitle,
+} from '../../lib/utils';
+import { printAnswerSheet } from '../../lib/print';
 import { Icon } from '../../components/icons';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { AudioPrepDialog } from './AudioPrepDialog';
 
 type WakeLockLike = {
   release: () => Promise<void>;
@@ -18,14 +30,18 @@ type NavigatorWithWakeLock = Navigator & {
   };
 };
 
-function statusLabel(status: PlaybackSnapshot['status'], gapSeconds: number): string {
+function statusLabel(
+  status: PlaybackSnapshot['status'],
+  gapSeconds: number,
+  gapPrefix: string,
+): string {
   switch (status) {
     case 'playing':
       return '재생 중';
     case 'paused':
       return '일시정지';
     case 'gap':
-      return `다음 문장까지 ${gapSeconds}초`;
+      return `${gapPrefix} ${gapSeconds}초`;
     case 'finished':
       return '재생 완료';
     default:
@@ -55,6 +71,14 @@ export function PlayerPage() {
   const [hideText, setHideText] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [locked, setLocked] = useState(false);
+  const [unlockOpen, setUnlockOpen] = useState(false);
+  const [revealOpen, setRevealOpen] = useState(false);
+  const [prepOpen, setPrepOpen] = useState(false);
+  const [resumePoint, setResumePoint] = useState<{
+    items: QueueItem[];
+    index: number;
+  } | null>(null);
   const wakeLockRef = useRef<WakeLockLike | null>(null);
 
   useEffect(() => controller.subscribe(setSnapshot), [controller]);
@@ -132,8 +156,18 @@ export function PlayerPage() {
       : Math.min(cursor, Math.max(0, playable.length - 1));
   const displayEntry = playable[displayCursor];
   const displaySentence = displayEntry?.sentence;
-  const displayNumber = playable.length > 0 ? displayCursor + 1 : 0;
+  const activeQuestionNumber = snapshot.currentItem
+    ? snapshot.currentItem.questionIndex + 1
+    : 0;
+  const displayNumber = showCurrentItem && activeQuestionNumber > 0
+    ? activeQuestionNumber
+    : playable.length > 0
+      ? displayCursor + 1
+      : 0;
   const total = playable.length;
+  const answerSeconds = lesson?.settings.answerSeconds ?? 0;
+  const assessmentGap = hideText && answerSeconds > 0;
+  const gapPrefix = assessmentGap ? '답안 작성' : '다음 문장까지';
   const gapSeconds = Math.max(0, Math.ceil(snapshot.gapRemainingMs / 1000));
   const isPlaying = snapshot.status === 'playing' || snapshot.status === 'gap';
   const isActive = isPlaying || snapshot.status === 'paused';
@@ -219,13 +253,17 @@ export function PlayerPage() {
   }
 
   const startAll = () => {
-    const items = buildQueue(lesson.sentences, lesson.settings);
+    let items = buildQueue(lesson.sentences, lesson.settings);
     if (items.length === 0) {
       showToast('재생할 문장이 없습니다. 문장을 먼저 입력해 주세요.', 'error');
       return;
     }
+    if (assessmentGap) {
+      items = withGapOverride(items, answerSeconds * 1000);
+    }
     setCursor(0);
     setRevealed(false);
+    setResumePoint(null);
     controller.start(items, 0);
   };
 
@@ -233,7 +271,29 @@ export function PlayerPage() {
     const entry = playable[playableIndex];
     if (!entry) return;
     setCursor(playableIndex);
-    controller.startSingle(buildSingleItem(entry.sentence, entry.index));
+    setResumePoint(null);
+    controller.startSingle(
+      buildSingleItem(entry.sentence, entry.index, lesson.settings.gapSeconds),
+    );
+  };
+
+  const stopAndRemember = () => {
+    const nextIndex =
+      snapshot.status === 'gap'
+        ? Math.min(snapshot.currentIndex + 1, snapshot.items.length - 1)
+        : snapshot.currentIndex;
+    if (snapshot.items.length > 0 && nextIndex >= 0) {
+      const resumeItem = snapshot.items[nextIndex];
+      const targetPlayable = resumeItem
+        ? playable.findIndex((entry) => entry.index === resumeItem.sourceIndex)
+        : -1;
+      if (targetPlayable >= 0) setCursor(targetPlayable);
+      setResumePoint({
+        items: [...snapshot.items],
+        index: nextIndex,
+      });
+    }
+    controller.stop();
   };
 
   const togglePlay = () => {
@@ -254,10 +314,17 @@ export function PlayerPage() {
 
   const toggleAll = () => {
     if (isActive) {
-      controller.stop();
+      stopAndRemember();
       return;
     }
     startAll();
+  };
+
+  const resumePlayback = () => {
+    if (!resumePoint) return;
+    const point = resumePoint;
+    setResumePoint(null);
+    controller.start(point.items, point.index);
   };
 
   const goNext = () => {
@@ -265,6 +332,7 @@ export function PlayerPage() {
       controller.next();
       return;
     }
+    setResumePoint(null);
     setCursor((current) => Math.min(Math.max(0, playable.length - 1), current + 1));
   };
 
@@ -273,6 +341,7 @@ export function PlayerPage() {
       controller.previous();
       return;
     }
+    setResumePoint(null);
     setCursor((current) => Math.max(0, current - 1));
   };
 
@@ -285,10 +354,53 @@ export function PlayerPage() {
   };
 
   const toggleHide = () => {
+    if (locked) {
+      showToast('시험 잠금 중에는 텍스트 표시를 바꿀 수 없습니다.', 'info');
+      return;
+    }
     setHideText((previous) => {
       if (!previous) setRevealed(false);
       return !previous;
     });
+  };
+
+  const handleLock = () => {
+    if (locked) {
+      setUnlockOpen(true);
+      return;
+    }
+    setLocked(true);
+    setHideText(true);
+    setRevealed(false);
+    showToast('시험 잠금을 켰습니다. 설정과 텍스트가 잠깁니다.', 'success');
+  };
+
+  const handleReveal = () => {
+    if (revealed) {
+      setRevealed(false);
+      return;
+    }
+    if (locked) {
+      setRevealOpen(true);
+      return;
+    }
+    setRevealed(true);
+  };
+
+  const handlePrint = () => {
+    if (printAnswerSheet(lesson)) {
+      showToast('답안지 인쇄 창을 열었습니다.', 'success');
+    } else {
+      showToast('팝업이 차단되었습니다. 브라우저의 팝업 허용을 확인해 주세요.', 'error');
+    }
+  };
+
+  const handlePrepareAudio = () => {
+    if (playable.length === 0) {
+      showToast('준비할 문장이 없습니다.', 'error');
+      return;
+    }
+    setPrepOpen(true);
   };
 
   const toggleFullscreen = async () => {
@@ -361,6 +473,10 @@ export function PlayerPage() {
   });
 
   const updateSettings = (patch: Partial<typeof lesson.settings>) => {
+    if (locked) {
+      showToast('시험 잠금 중에는 설정을 바꿀 수 없습니다.', 'info');
+      return;
+    }
     updateLesson(lesson.id, (current) => ({
       ...current,
       settings: { ...current.settings, ...patch },
@@ -391,6 +507,8 @@ export function PlayerPage() {
             className="icon-button player-icon"
             onClick={() => setSettingsOpen(true)}
             aria-label="설정"
+            disabled={locked}
+            title={locked ? '시험 잠금 중에는 설정을 바꿀 수 없습니다' : '설정'}
           >
             <Icon name="settings" />
           </button>
@@ -412,9 +530,21 @@ export function PlayerPage() {
         <div className="player-status-row">
           <span className={`status-pill status-${snapshot.status}`}>
             <span className="status-pulse" aria-hidden="true" />
-            {statusLabel(snapshot.status, gapSeconds)}
+            {statusLabel(snapshot.status, gapSeconds, gapPrefix)}
           </span>
           {hideText ? <span className="status-pill mode-pill">문제 모드</span> : null}
+          {locked ? (
+            <span className="status-pill soft lock-pill">
+              <Icon name="key" size={14} />
+              잠금
+            </span>
+          ) : null}
+          {assessmentGap ? (
+            <span className="status-pill soft">
+              <Icon name="clock" size={14} />
+              답안 {answerSeconds}초
+            </span>
+          ) : null}
           {lesson.settings.repeatCount > 1 ? (
             <span className="status-pill soft">
               <Icon name="repeat" size={14} />
@@ -437,7 +567,7 @@ export function PlayerPage() {
             <div className="sentence-card">
               <p className="eyebrow">Listen carefully</p>
               <p className="player-sentence">
-                {displaySentence?.text || '문장을 먼저 입력해 주세요.'}
+                {displaySentence?.text || displaySentence?.speakText || '문장을 먼저 입력해 주세요.'}
               </p>
               {revealed ? <span className="answer-badge">정답 보기</span> : null}
             </div>
@@ -446,7 +576,7 @@ export function PlayerPage() {
 
         {snapshot.status === 'gap' ? (
           <div className="gap-counter" aria-live="polite">
-            <span>다음 문장까지</span>
+            <span>{gapPrefix}</span>
             <strong>{gapSeconds}</strong>
             <span>초</span>
           </div>
@@ -498,6 +628,16 @@ export function PlayerPage() {
         </div>
 
         <div className="player-secondary">
+          {resumePoint && snapshot.status === 'idle' ? (
+            <button
+              type="button"
+              className="ghost-pill resume-pill"
+              onClick={resumePlayback}
+            >
+              <Icon name="play" size={17} />
+              이어 듣기 {resumePoint.index + 1}/{resumePoint.items.length}
+            </button>
+          ) : null}
           <button type="button" className="ghost-pill" onClick={replay}>
             <Icon name="repeat" size={17} />
             현재 문장 다시
@@ -506,20 +646,33 @@ export function PlayerPage() {
             <Icon name={isActive ? 'stop' : 'play'} size={17} />
             {isActive ? '전체 정지' : '전체 재생'}
           </button>
-          <button type="button" className="ghost-pill" onClick={toggleHide}>
+          <button
+            type="button"
+            className="ghost-pill"
+            onClick={toggleHide}
+            disabled={locked}
+          >
             <Icon name={hideText ? 'eye' : 'eyeOff'} size={17} />
             {hideText ? '가리기 해제' : '텍스트 가리기'}
           </button>
           {hideText ? (
-            <button
-              type="button"
-              className="ghost-pill"
-              onClick={() => setRevealed((previous) => !previous)}
-            >
+            <button type="button" className="ghost-pill" onClick={handleReveal}>
               <Icon name={revealed ? 'eyeOff' : 'eye'} size={17} />
               {revealed ? '다시 가리기' : '정답 보기'}
             </button>
           ) : null}
+          <button type="button" className="ghost-pill" onClick={handleLock}>
+            <Icon name={locked ? 'key' : 'check'} size={17} />
+            {locked ? '잠금 해제' : '시험 잠금'}
+          </button>
+          <button type="button" className="ghost-pill" onClick={handlePrint}>
+            <Icon name="download" size={17} />
+            답안지 인쇄
+          </button>
+          <button type="button" className="ghost-pill" onClick={handlePrepareAudio}>
+            <Icon name="sparkles" size={17} />
+            오디오 준비
+          </button>
         </div>
       </main>
 
@@ -540,6 +693,7 @@ export function PlayerPage() {
             <select
               value={voiceId}
               onChange={(event) => updateSettings({ voiceId: event.target.value })}
+              disabled={locked}
             >
               {savedVoiceMissing ? (
                 <option value={savedVoiceId ?? ''}>
@@ -577,6 +731,7 @@ export function PlayerPage() {
               onChange={(event) =>
                 updateSettings({ rate: Number(event.target.value) })
               }
+              disabled={locked}
             >
               {[0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2].map((value) => (
                 <option key={value} value={value}>
@@ -592,6 +747,7 @@ export function PlayerPage() {
               onChange={(event) =>
                 updateSettings({ gapSeconds: Number(event.target.value) })
               }
+              disabled={locked}
             >
               {[1, 2, 3, 4, 5, 6, 8, 10].map((value) => (
                 <option key={value} value={value}>
@@ -607,6 +763,7 @@ export function PlayerPage() {
               onChange={(event) =>
                 updateSettings({ repeatCount: Number(event.target.value) })
               }
+              disabled={locked}
             >
               {[1, 2, 3].map((value) => (
                 <option key={value} value={value}>
@@ -622,9 +779,27 @@ export function PlayerPage() {
               onChange={(event) =>
                 updateSettings({ shuffle: event.target.checked })
               }
+              disabled={locked}
             />
             <Icon name="shuffle" size={15} />
             순서 섞기
+          </label>
+          <label className="dock-field">
+            <span>답안 시간</span>
+            <select
+              value={lesson.settings.answerSeconds}
+              onChange={(event) =>
+                updateSettings({ answerSeconds: Number(event.target.value) })
+              }
+              disabled={locked}
+            >
+              <option value={0}>간격 사용</option>
+              {[10, 15, 20, 30, 45, 60].map((value) => (
+                <option key={value} value={value}>
+                  {value}초
+                </option>
+              ))}
+            </select>
           </label>
         </div>
         <div className="shortcut-hints">
@@ -646,6 +821,44 @@ export function PlayerPage() {
           </span>
         </div>
       </footer>
+
+      <ConfirmDialog
+        open={unlockOpen}
+        title="시험 잠금을 해제할까요?"
+        message={
+          <>
+            잠금을 풀면 목소리·속도·간격 설정과 텍스트 표시를 다시 바꿀 수 있습니다.
+            평가 중에는 학생에게 설정이 노출되지 않도록 주의하세요.
+          </>
+        }
+        confirmLabel="잠금 해제"
+        onCancel={() => setUnlockOpen(false)}
+        onConfirm={() => {
+          setLocked(false);
+          setUnlockOpen(false);
+          showToast('시험 잠금을 해제했습니다.', 'success');
+        }}
+      />
+
+      <ConfirmDialog
+        open={revealOpen}
+        title="정답을 보여줄까요?"
+        message="잠금 중인 평가 화면에 영어 문장이 표시됩니다. 학생이 보는 화면인지 확인해 주세요."
+        confirmLabel="정답 보기"
+        onCancel={() => setRevealOpen(false)}
+        onConfirm={() => {
+          setRevealed(true);
+          setRevealOpen(false);
+        }}
+      />
+
+      {prepOpen ? (
+        <AudioPrepDialog
+          lesson={lesson}
+          voiceId={voiceId}
+          onClose={() => setPrepOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

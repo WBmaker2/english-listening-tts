@@ -65,6 +65,19 @@ describe('PlaybackController', () => {
     controller.destroy();
   });
 
+  it('speaks the pronunciation override instead of the display text', async () => {
+    const engine = new FakeEngine();
+    const controller = new PlaybackController(engine);
+    controller.startSingle(
+      buildSingleItem(
+        { id: 'c', text: 'I read the book.', speakText: 'I red the book.' },
+        0,
+      ),
+    );
+    expect(engine.calls).toEqual(['I red the book.']);
+    controller.destroy();
+  });
+
   it('pauses and resumes the current engine', () => {
     const engine = new FakeEngine();
     const controller = new PlaybackController(engine);
@@ -92,7 +105,7 @@ describe('PlaybackController', () => {
   it('moves to the next item', () => {
     const engine = new FakeEngine();
     const controller = new PlaybackController(engine);
-    controller.start(buildQueue(sentences, { repeatCount: 1, shuffle: false }), 0);
+    controller.start(buildQueue(sentences, { repeatCount: 1, shuffle: false, gapSeconds: 3 }), 0);
     controller.next();
     expect(engine.calls).toEqual(['First sentence.', 'Second sentence.']);
     controller.destroy();

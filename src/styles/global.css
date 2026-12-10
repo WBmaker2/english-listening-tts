@@ -997,7 +997,7 @@ input[type="range"] {
 
 .editor-settings {
   display: grid;
-  grid-template-columns: minmax(230px, 2.3fr) minmax(150px, 1.2fr) minmax(92px, 0.7fr) minmax(80px, 0.6fr) auto;
+  grid-template-columns: minmax(220px, 2.2fr) minmax(150px, 1.1fr) repeat(3, minmax(82px, 0.55fr)) auto;
   align-items: end;
   gap: 14px;
   padding: 16px;
@@ -1148,6 +1148,35 @@ input[type="range"] {
   border-top: 1px dashed var(--line);
 }
 
+.sentence-detail-fields .field-full {
+  grid-column: 1 / -1;
+}
+
+.detail-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 18px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--teal-soft);
+  color: var(--teal);
+  font-size: 0.62rem;
+  font-weight: 800;
+}
+
+.sentence-number[draggable="true"] {
+  cursor: grab;
+}
+
+.sentence-number[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.sentence-row.is-dragging {
+  opacity: 0.55;
+  border-style: dashed;
+}
+
 .sentence-actions {
   display: flex;
   align-items: center;
@@ -1177,6 +1206,16 @@ input[type="range"] {
     border-color 140ms ease,
     color 140ms ease,
     background-color 140ms ease;
+}
+
+.sentence-add-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.sentence-add-row .add-sentence {
+  margin-top: 12px;
 }
 
 .add-sentence:hover {
@@ -1627,6 +1666,126 @@ input[type="range"] {
   color: var(--ink-muted);
   font-size: 0.8rem;
   line-height: 1.6;
+}
+
+/* ---------- Bulk paste ---------- */
+
+.paste-help {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.paste-help strong {
+  color: var(--ink);
+}
+
+.paste-help code,
+.paste-help .muted code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink-soft);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.76rem;
+}
+
+.paste-help > code {
+  display: block;
+  padding: 8px 10px;
+  overflow-x: auto;
+  white-space: pre;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.paste-textarea {
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  min-height: 210px;
+}
+
+.paste-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.paste-count {
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+}
+
+.paste-count strong {
+  color: var(--teal);
+}
+
+/* ---------- Audio preparation ---------- */
+
+.prep-summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+}
+
+.prep-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+
+.prep-summary strong {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.prep-summary p,
+.prep-note {
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.prep-note {
+  margin-top: 12px;
+}
+
+.prep-progress {
+  margin-top: 14px;
+}
+
+.prep-progress-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 7px;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.prep-track {
+  margin: 0;
+  background: var(--line);
 }
 
 /* ---------- Toast ---------- */
@@ -2115,6 +2274,22 @@ input[type="range"] {
   background: rgba(255, 255, 255, 0.05);
 }
 
+.ghost-pill:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.resume-pill {
+  color: var(--accent);
+  border-color: rgba(242, 169, 59, 0.35);
+  background: rgba(242, 169, 59, 0.08);
+}
+
+.lock-pill {
+  color: var(--accent);
+  border-color: rgba(242, 169, 59, 0.35);
+}
+
 .player-dock {
   position: relative;
   z-index: 5;
@@ -2292,7 +2467,7 @@ kbd {
   }
 
   .editor-settings {
-    grid-template-columns: minmax(220px, 2fr) minmax(150px, 1fr) minmax(90px, 0.6fr) minmax(80px, 0.55fr);
+    grid-template-columns: minmax(220px, 2fr) minmax(150px, 1fr) minmax(90px, 0.6fr);
   }
 
   .shuffle-check {

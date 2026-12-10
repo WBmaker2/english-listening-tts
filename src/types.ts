@@ -22,6 +22,7 @@ export type LessonSettings = {
   gapSeconds: number;
   repeatCount: number;
   shuffle: boolean;
+  answerSeconds: number;
 };
 
 export type Sentence = {
@@ -29,6 +30,9 @@ export type Sentence = {
   text: string;
   translation?: string;
   note?: string;
+  speakText?: string;
+  gapSeconds?: number;
+  repeatCount?: number;
 };
 
 export type Lesson = {
@@ -77,6 +81,7 @@ export const DEFAULT_SETTINGS: LessonSettings = {
   gapSeconds: 3,
   repeatCount: 1,
   shuffle: false,
+  answerSeconds: 0,
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {

@@ -391,11 +391,7 @@ export class GeminiTtsEngine implements TtsEngine {
 
   async prefetch(text: string, voiceId: string): Promise<void> {
     const controller = new AbortController();
-    try {
-      await this.requestAudio(text, voiceId, controller.signal, 'prefetch');
-    } catch {
-      // 미리 불러오기 실패는 재생을 막지 않는다.
-    }
+    await this.requestAudio(text, voiceId, controller.signal, 'prefetch');
   }
 
   pause(): void {

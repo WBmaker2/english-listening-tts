@@ -66,6 +66,16 @@ describe('lesson storage', () => {
     expect(loaded.lessons[0]?.sentences[0]?.text).toBe('');
   });
 
+  it('loads old lessons without answerSeconds using the default', () => {
+    const lesson = makeLesson('old-format');
+    const settings = lesson.settings as Partial<Lesson['settings']>;
+    delete settings.answerSeconds;
+    saveLessons([lesson]);
+    const loaded = loadLessons();
+    expect(loaded.error).toBeUndefined();
+    expect(loaded.lessons[0]?.settings.answerSeconds).toBe(0);
+  });
+
   it('parses an export bundle and rejects invalid data', () => {
     const bundle = buildExportBundle([makeLesson()]);
     const parsed = parseExportBundle(JSON.stringify(bundle));

@@ -219,7 +219,7 @@ export class PlaybackController {
       this.emit();
 
       try {
-        await this.engine.speak(item.text, {
+        await this.engine.speak(item.speakText, {
           voiceId: this.options.voiceId,
           rate: this.options.rate,
           volume: this.options.volume,
@@ -250,10 +250,10 @@ export class PlaybackController {
         return;
       }
 
-      const prefetch = this.engine.prefetch?.(next.text, this.options.voiceId);
+      const prefetch = this.engine.prefetch?.(next.speakText, this.options.voiceId);
       prefetch?.catch(() => undefined);
 
-      const gap = gapAfterItem(item, next, this.options.gapSeconds);
+      const gap = gapAfterItem(item, next);
       this.status = 'gap';
       this.gapRemainingMs = gap;
       this.emit();

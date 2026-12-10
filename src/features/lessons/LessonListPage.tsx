@@ -34,7 +34,11 @@ export function LessonListPage() {
   );
 
   const totalSentences = lessons.reduce(
-    (total, lesson) => total + lesson.sentences.filter((s) => s.text.trim()).length,
+    (total, lesson) =>
+      total +
+      lesson.sentences.filter(
+        (sentence) => sentence.text.trim() || sentence.speakText?.trim(),
+      ).length,
     0,
   );
 
@@ -221,7 +225,7 @@ export function LessonListPage() {
       </main>
 
       <footer className="app-footer">
-        <span>영어 듣기 플레이어 v0.1.0</span>
+        <span>영어 듣기 플레이어 v0.2.0</span>
         <span>브라우저 음성은 무료 · Gemini 음성은 선택</span>
       </footer>
 

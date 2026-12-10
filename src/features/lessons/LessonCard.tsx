@@ -46,7 +46,9 @@ export function LessonCard({
     };
   }, [menuOpen]);
 
-  const sentenceCount = lesson.sentences.filter((sentence) => sentence.text.trim()).length;
+  const sentenceCount = lesson.sentences.filter(
+    (sentence) => sentence.text.trim() || sentence.speakText?.trim(),
+  ).length;
 
   return (
     <article className="lesson-card">

@@ -8,6 +8,9 @@ const sentenceSchema = z.object({
     .pipe(z.string().max(500, '문장은 500자 이하여야 합니다')),
   translation: z.string().max(500).optional(),
   note: z.string().max(1000).optional(),
+  speakText: z.string().max(500).optional(),
+  gapSeconds: z.number().min(1).max(10).optional(),
+  repeatCount: z.number().int().min(1).max(3).optional(),
 });
 
 const settingsSchema = z.object({
@@ -16,6 +19,7 @@ const settingsSchema = z.object({
   gapSeconds: z.number().min(1, '간격은 1초 이상이어야 합니다').max(10, '간격은 10초 이하여야 합니다'),
   repeatCount: z.number().int().min(1).max(3),
   shuffle: z.boolean(),
+  answerSeconds: z.number().int().min(0).max(120).default(0),
 });
 
 export const lessonSchema = z.object({
