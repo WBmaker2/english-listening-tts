@@ -17,4 +17,5 @@
 - 업데이트 내역 모달
 - 단위 테스트 28개, GitHub Pages 배포 워크플로
 - 빈 문장·빈 제목 초안 저장 보완, 일부 세트 손상 시 나머지 세트 복구
+- GitHub Pages 배포 완료: https://wbmaker2.github.io/english-listening-tts/
 - 교사용 사용 안내와 Gemini API 키 안내 문서

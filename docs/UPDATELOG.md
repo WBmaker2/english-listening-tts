@@ -16,3 +16,4 @@
 - 단위 테스트 28개를 작성했고 `npm test`, `npm run build`를 통과했습니다.
 - 빈 문장이나 빈 제목 상태로 편집 중이어도 저장 자료가 사라지지 않도록 초안 저장을 보완했습니다. 일부 세트를 읽지 못하면 나머지 세트를 살려서 불러옵니다.
 - GitHub Pages 자동 배포 워크플로와 교사용 사용 안내(`docs/USER_GUIDE.md`)를 추가했습니다.
+- GitHub Pages 배포를 완료했습니다: https://wbmaker2.github.io/english-listening-tts/
