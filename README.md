@@ -5,15 +5,18 @@
 - **사용 안내**: [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
 - **Gemini API 키 안내**: [docs/GEMINI_API_KEY_GUIDE.md](docs/GEMINI_API_KEY_GUIDE.md)
 - **설계 문서**: [docs/DESIGN.md](docs/DESIGN.md)
+- **남녀 대화형 TTS 계획·구현**: [docs/DIALOGUE_TTS_PLAN.md](docs/DIALOGUE_TTS_PLAN.md)
 - **업데이트 내역**: [docs/UPDATELOG.md](docs/UPDATELOG.md)
 - **v0.3.0 구현 계획**: [docs/IMPLEMENTATION_PLAN_2026-12-14.md](docs/IMPLEMENTATION_PLAN_2026-12-14.md)
 - **QA 점검표**: [docs/QA_CHECKLIST.md](docs/QA_CHECKLIST.md)
-- **현재 상태**: v0.3.0 구현·배포 완료
+- **현재 상태**: v0.4.0 구현·배포 완료
 - **배포 주소**: https://wbmaker2.github.io/english-listening-tts/
 
 ## 주요 기능
 
 - 문장 세트 만들기·편집·복제·삭제, 자동 저장
+- **남녀 대화 모드**: 줄(Enter) 단위 자동 교대, 남성/여성 목소리 선택, 줄별 화자 지정, 수업 중 대화 목소리 변경
+- **기존 한 목소리 읽기**: 대화 모드를 끄면 지금처럼 한 목소리로 재생
 - **삭제 되돌리기**: 세트·문장·전체 삭제 후 토스트의 `실행 취소` 또는 `Ctrl/Cmd+Z`
 - **자료 목록 검색·정렬**: 제목·문장·뜻으로 검색, 최근 수정순·제목순·만든 날짜순
 - 문장별 미리 듣기, 전체 재생, 간격·반복·속도·순서 섞기
@@ -55,7 +58,7 @@ npm test
 npm run build
 ```
 
-- 단위 테스트 54개
+- 단위 테스트 72개
 - `tsc --noEmit` 타입 검사 + Vite 프로덕션 빌드
 
 ## GitHub Pages 배포
