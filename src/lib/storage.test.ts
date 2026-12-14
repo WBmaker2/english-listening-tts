@@ -4,13 +4,15 @@ import {
   clearGeminiKey,
   getStoredGeminiKey,
   loadLessons,
+  loadPreferences,
   mergeImportedLessons,
   parseExportBundle,
   saveLessons,
+  savePreferences,
   storeGeminiKey,
 } from './storage';
 import { newLesson, nowIso } from './utils';
-import type { Lesson } from '../types';
+import { DEFAULT_PREFERENCES, type Lesson } from '../types';
 
 function makeLesson(id = 'lesson-1', title = '3과 듣기 평가'): Lesson {
   const lesson = newLesson(title);
@@ -107,6 +109,43 @@ describe('lesson storage', () => {
     const text = JSON.stringify(bundle);
     expect(text).not.toContain('AIza');
     expect(text.toLowerCase()).not.toContain('apikey');
+  });
+});
+
+describe('preferences storage', () => {
+  it('fills v0.3 defaults for older saved preferences', () => {
+    localStorage.setItem(
+      'elt.preferences.v1',
+      JSON.stringify({ theme: 'dark', engineMode: 'gemini' }),
+    );
+    const preferences = loadPreferences();
+    expect(preferences.theme).toBe('dark');
+    expect(preferences.engineMode).toBe('gemini');
+    expect(preferences.lessonSort).toBe('recent');
+    expect(preferences.playerTextScale).toBe('normal');
+  });
+
+  it('normalizes invalid sort and text scale values', () => {
+    localStorage.setItem(
+      'elt.preferences.v1',
+      JSON.stringify({ lessonSort: 'unknown', playerTextScale: 'huge' }),
+    );
+    const preferences = loadPreferences();
+    expect(preferences.lessonSort).toBe(DEFAULT_PREFERENCES.lessonSort);
+    expect(preferences.playerTextScale).toBe(
+      DEFAULT_PREFERENCES.playerTextScale,
+    );
+  });
+
+  it('saves and loads the new preferences', () => {
+    savePreferences({
+      ...DEFAULT_PREFERENCES,
+      lessonSort: 'title',
+      playerTextScale: 'xlarge',
+    });
+    const preferences = loadPreferences();
+    expect(preferences.lessonSort).toBe('title');
+    expect(preferences.playerTextScale).toBe('xlarge');
   });
 });
 

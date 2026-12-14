@@ -31,6 +31,8 @@ type IconName =
   | 'external'
   | 'back'
   | 'edit'
+  | 'layers'
+  | 'search'
   | 'menu';
 
 const paths: Record<IconName, ReactNode> = {
@@ -186,6 +188,19 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <path d="M4 20h4L19 9l-4-4L4 16v4Z" />
       <path d="m13.5 6.5 4 4" />
+    </>
+  ),
+  layers: (
+    <>
+      <path d="m12 3 9 5-9 5-9-5 9-5Z" />
+      <path d="m3 13 9 5 9-5" />
+      <path d="m3 17 9 5 9-5" />
+    </>
+  ),
+  search: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m16.5 16.5 4 4" />
     </>
   ),
   menu: (

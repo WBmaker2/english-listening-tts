@@ -1,7 +1,7 @@
 {
   "name": "english-listening-tts",
   "private": true,
-  "version": "0.2.1",
+  "version": "0.3.0",
   "type": "module",
   "description": "수업 전에 영어 문장을 입력해 두고, 수업 중 버튼 한 번으로 원어민 발음으로 들려주는 교실용 웹앱",
   "engines": {

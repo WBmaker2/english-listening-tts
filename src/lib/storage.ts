@@ -102,6 +102,14 @@ export function loadPreferences(): Preferences {
         parsed.engineMode === 'gemini' || parsed.engineMode === 'auto'
           ? parsed.engineMode
           : 'browser',
+      lessonSort:
+        parsed.lessonSort === 'title' || parsed.lessonSort === 'created'
+          ? parsed.lessonSort
+          : 'recent',
+      playerTextScale:
+        parsed.playerTextScale === 'large' || parsed.playerTextScale === 'xlarge'
+          ? parsed.playerTextScale
+          : 'normal',
     };
   } catch {
     return { ...DEFAULT_PREFERENCES };

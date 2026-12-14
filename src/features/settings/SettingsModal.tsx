@@ -431,8 +431,9 @@ export function SettingsModal() {
         title="모든 자료를 삭제할까요?"
         message={
           <>
-            이 브라우저에 저장된 모든 문장 세트가 사라집니다. 되돌릴 수 없으니 먼저
-            JSON으로 내보내 주세요.
+            이 브라우저에 저장된 모든 문장 세트가 사라집니다. 삭제 후 화면 아래{' '}
+            <strong>실행 취소</strong>로 되돌릴 수 있지만, 먼저 JSON으로 내보내 두는 것을
+            권장합니다.
           </>
         }
         confirmLabel="모두 삭제"

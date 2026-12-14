@@ -13,6 +13,7 @@ import type {
   ImportResult,
   Lesson,
   Preferences,
+  Sentence,
   Theme,
 } from '../types';
 import {
@@ -33,12 +34,35 @@ import { cloneLesson, newLesson, nowIso, sampleLesson } from '../lib/utils';
 import { TtsRouter } from '../tts';
 
 export type ToastKind = 'info' | 'success' | 'error';
+export type ToastAction = {
+  label: string;
+  onSelect: () => void;
+};
 export type ToastState = {
   id: number;
   message: string;
   kind: ToastKind;
+  actionLabel?: string;
+  onAction?: () => void;
 };
 export type SaveStatus = 'saved' | 'saving' | 'error';
+
+type UndoEntry =
+  | {
+      kind: 'lesson';
+      lesson: Lesson;
+      index: number;
+    }
+  | {
+      kind: 'sentence';
+      lessonId: string;
+      sentence: Sentence;
+      index: number;
+    }
+  | {
+      kind: 'all';
+      lessons: Lesson[];
+    };
 
 type AppStoreValue = {
   lessons: Lesson[];
@@ -49,9 +73,11 @@ type AppStoreValue = {
   toast: ToastState | null;
   settingsOpen: boolean;
   updatesOpen: boolean;
+  helpOpen: boolean;
   setSettingsOpen: (open: boolean) => void;
   setUpdatesOpen: (open: boolean) => void;
-  showToast: (message: string, kind?: ToastKind) => void;
+  setHelpOpen: (open: boolean) => void;
+  showToast: (message: string, kind?: ToastKind, action?: ToastAction) => void;
   createLesson: () => Lesson;
   createSampleLesson: () => Lesson;
   updateLesson: (
@@ -59,6 +85,8 @@ type AppStoreValue = {
     patch: Partial<Lesson> | ((lesson: Lesson) => Lesson),
   ) => void;
   deleteLesson: (id: string) => void;
+  deleteSentence: (lessonId: string, sentenceId: string) => void;
+  undoLastDelete: () => void;
   duplicateLesson: (id: string) => Lesson | null;
   importFile: (file: File, replace: boolean) => Promise<ImportResult>;
   exportLessons: (lessonId?: string) => void;
@@ -88,7 +116,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<ToastState | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [updatesOpen, setUpdatesOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const toastTimer = useRef<number | null>(null);
+  const undoStack = useRef<UndoEntry[]>([]);
   const didMount = useRef(false);
   const apiKeyRef = useRef(apiKey);
   const modelRef = useRef(preferences.geminiModel);
@@ -106,16 +136,80 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     savePreferences(preferences);
   }, [preferences]);
 
-  const showToast = useCallback((message: string, kind: ToastKind = 'info') => {
-    setToast({ id: Date.now(), message, kind });
+  const clearToastTimer = useCallback(() => {
     if (toastTimer.current !== null) {
       window.clearTimeout(toastTimer.current);
-    }
-    toastTimer.current = window.setTimeout(() => {
-      setToast(null);
       toastTimer.current = null;
-    }, 4200);
+    }
   }, []);
+
+  const showToast = useCallback(
+    (message: string, kind: ToastKind = 'info', action?: ToastAction) => {
+      clearToastTimer();
+      setToast({
+        id: Date.now(),
+        message,
+        kind,
+        actionLabel: action?.label,
+        onAction: action
+          ? () => {
+              setToast(null);
+              clearToastTimer();
+              action.onSelect();
+            }
+          : undefined,
+      });
+      toastTimer.current = window.setTimeout(
+        () => {
+          setToast(null);
+          toastTimer.current = null;
+        },
+        action ? 8000 : 4200,
+      );
+    },
+    [clearToastTimer],
+  );
+
+  const pushUndo = useCallback((entry: UndoEntry) => {
+    undoStack.current.push(entry);
+    if (undoStack.current.length > 20) {
+      undoStack.current.shift();
+    }
+  }, []);
+
+  const undoLastDelete = useCallback(() => {
+    const entry = undoStack.current.pop();
+    if (!entry) return;
+
+    if (entry.kind === 'lesson') {
+      setLessons((prev) => {
+        if (prev.some((lesson) => lesson.id === entry.lesson.id)) return prev;
+        const next = [...prev];
+        next.splice(Math.min(entry.index, next.length), 0, entry.lesson);
+        return next;
+      });
+    } else if (entry.kind === 'sentence') {
+      setLessons((prev) =>
+        prev.map((lesson) => {
+          if (lesson.id !== entry.lessonId) return lesson;
+          if (lesson.sentences.some((sentence) => sentence.id === entry.sentence.id)) {
+            return lesson;
+          }
+          const sentences = [...lesson.sentences];
+          sentences.splice(Math.min(entry.index, sentences.length), 0, entry.sentence);
+          return { ...lesson, sentences, updatedAt: nowIso() };
+        }),
+      );
+    } else {
+      setLessons((prev) => {
+        const existing = new Set(prev.map((lesson) => lesson.id));
+        const restored = entry.lessons.filter((lesson) => !existing.has(lesson.id));
+        return [...restored, ...prev];
+      });
+    }
+
+    showToast('삭제를 되돌렸습니다.', 'success');
+  }, [showToast]);
 
   useEffect(() => {
     if (initial.error) {
@@ -188,13 +282,49 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
   const deleteLesson = useCallback(
     (id: string) => {
+      const index = lessons.findIndex((lesson) => lesson.id === id);
+      if (index < 0) return;
+      const target = lessons[index]!;
+      pushUndo({ kind: 'lesson', lesson: target, index });
       setLessons((prev) => prev.filter((lesson) => lesson.id !== id));
       setPreferences((prev) =>
         prev.lastLessonId === id ? { ...prev, lastLessonId: null } : prev,
       );
-      showToast('문장 세트를 삭제했습니다.', 'success');
+      showToast('문장 세트를 삭제했습니다.', 'success', {
+        label: '실행 취소',
+        onSelect: undoLastDelete,
+      });
     },
-    [showToast],
+    [lessons, pushUndo, showToast, undoLastDelete],
+  );
+
+  const deleteSentence = useCallback(
+    (lessonId: string, sentenceId: string) => {
+      const lesson = lessons.find((item) => item.id === lessonId);
+      const index =
+        lesson?.sentences.findIndex((sentence) => sentence.id === sentenceId) ?? -1;
+      if (!lesson || index < 0) return;
+      const target = lesson.sentences[index]!;
+      pushUndo({ kind: 'sentence', lessonId, sentence: target, index });
+      setLessons((prev) =>
+        prev.map((item) =>
+          item.id === lessonId
+            ? {
+                ...item,
+                sentences: item.sentences.filter(
+                  (sentence) => sentence.id !== sentenceId,
+                ),
+                updatedAt: nowIso(),
+              }
+            : item,
+        ),
+      );
+      showToast('문장을 삭제했습니다.', 'success', {
+        label: '실행 취소',
+        onSelect: undoLastDelete,
+      });
+    },
+    [lessons, pushUndo, showToast, undoLastDelete],
   );
 
   const duplicateLesson = useCallback(
@@ -287,10 +417,15 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   }, [showToast]);
 
   const deleteAllLessons = useCallback(() => {
+    if (lessons.length === 0) return;
+    pushUndo({ kind: 'all', lessons });
     setLessons([]);
     setPreferences((prev) => ({ ...prev, lastLessonId: null }));
-    showToast('모든 문장 세트를 삭제했습니다.', 'success');
-  }, [showToast]);
+    showToast('모든 문장 세트를 삭제했습니다.', 'success', {
+      label: '실행 취소',
+      onSelect: undoLastDelete,
+    });
+  }, [lessons, pushUndo, showToast, undoLastDelete]);
 
   const value: AppStoreValue = {
     lessons,
@@ -301,13 +436,17 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     toast,
     settingsOpen,
     updatesOpen,
+    helpOpen,
     setSettingsOpen,
     setUpdatesOpen,
+    setHelpOpen,
     showToast,
     createLesson,
     createSampleLesson,
     updateLesson,
     deleteLesson,
+    deleteSentence,
+    undoLastDelete,
     duplicateLesson,
     importFile,
     exportLessons,

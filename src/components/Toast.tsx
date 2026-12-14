@@ -18,7 +18,12 @@ export function Toast({ toast }: { toast: ToastState | null }) {
       <span className="toast-icon">
         <Icon name={icon} size={18} />
       </span>
-      <span>{toast.message}</span>
+      <span className="toast-message">{toast.message}</span>
+      {toast.actionLabel && toast.onAction ? (
+        <button type="button" className="toast-action" onClick={toast.onAction}>
+          {toast.actionLabel}
+        </button>
+      ) : null}
     </div>
   );
 }

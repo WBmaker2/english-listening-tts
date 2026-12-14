@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { Lesson } from '../../types';
+import type { Lesson, LessonSort } from '../../types';
+import { APP_VERSION } from '../../types';
 import { useAppStore } from '../../state/AppStore';
 import { lessonDisplayTitle } from '../../lib/utils';
 import { AppHeader } from '../../components/AppHeader';
@@ -19,19 +20,49 @@ export function LessonListPage() {
     deleteLesson,
     exportLessons,
     saveStatus,
+    preferences,
+    updatePreferences,
     setSettingsOpen,
   } = useAppStore();
   const [deleteTarget, setDeleteTarget] = useState<Lesson | null>(null);
   const [importTarget, setImportTarget] = useState<File | null>(null);
+  const [query, setQuery] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const sort = preferences.lessonSort;
 
-  const sortedLessons = useMemo(
-    () =>
-      [...lessons].sort(
-        (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
-      ),
-    [lessons],
-  );
+  const sortedLessons = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    const filtered = term
+      ? lessons.filter((lesson) => {
+          const haystack = [
+            lesson.title,
+            lesson.description ?? '',
+            ...lesson.sentences.flatMap((sentence) => [
+              sentence.text,
+              sentence.translation ?? '',
+            ]),
+          ]
+            .join('\n')
+            .toLowerCase();
+          return haystack.includes(term);
+        })
+      : lessons;
+
+    return [...filtered].sort((a, b) => {
+      if (sort === 'title') {
+        return lessonDisplayTitle(a).localeCompare(
+          lessonDisplayTitle(b),
+          'ko',
+        );
+      }
+      if (sort === 'created') {
+        return (
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
+      }
+      return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+    });
+  }, [lessons, query, sort]);
 
   const totalSentences = lessons.reduce(
     (total, lesson) =>
@@ -149,7 +180,55 @@ export function LessonListPage() {
             ) : null}
           </div>
 
-          {sortedLessons.length === 0 ? (
+          {lessons.length > 0 ? (
+            <div className="list-tools">
+              <label className="search-field">
+                <Icon name="search" size={18} />
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="제목이나 문장으로 검색"
+                  aria-label="문장 세트 검색"
+                />
+                {query ? (
+                  <button
+                    type="button"
+                    className="search-clear"
+                    onClick={() => setQuery('')}
+                    aria-label="검색어 지우기"
+                  >
+                    <Icon name="x" size={15} />
+                  </button>
+                ) : null}
+              </label>
+              <div className="list-tools-meta">
+                <span className="list-count" aria-live="polite">
+                  {query.trim()
+                    ? `검색 결과 ${sortedLessons.length}개`
+                    : `전체 ${lessons.length}개`}
+                </span>
+                <label className="sort-field">
+                  <span>정렬</span>
+                  <select
+                    value={sort}
+                    onChange={(event) =>
+                      updatePreferences({
+                        lessonSort: event.target.value as LessonSort,
+                      })
+                    }
+                    aria-label="문장 세트 정렬"
+                  >
+                    <option value="recent">최근 수정순</option>
+                    <option value="title">제목순</option>
+                    <option value="created">만든 날짜순</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+          ) : null}
+
+          {lessons.length === 0 ? (
             <div className="empty-state">
               <div className="empty-art" aria-hidden="true">
                 <span className="empty-circle empty-circle-one" />
@@ -177,6 +256,22 @@ export function LessonListPage() {
                   예시로 시작하기
                 </button>
               </div>
+            </div>
+          ) : sortedLessons.length === 0 ? (
+            <div className="empty-state compact search-empty">
+              <h2>검색 결과가 없습니다</h2>
+              <p>
+                다른 낱말로 찾아보거나 검색어를 지워 주세요. 제목, 설명, 영어 문장,
+                우리말 뜻에서 찾습니다.
+              </p>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setQuery('')}
+              >
+                <Icon name="x" size={17} />
+                검색 지우기
+              </button>
             </div>
           ) : (
             <div className="lesson-grid">
@@ -225,7 +320,7 @@ export function LessonListPage() {
       </main>
 
       <footer className="app-footer">
-        <span>영어 듣기 플레이어 v0.2.1</span>
+        <span>영어 듣기 플레이어 v{APP_VERSION}</span>
         <span>브라우저 음성은 무료 · Gemini 음성은 선택</span>
       </footer>
 
@@ -235,7 +330,7 @@ export function LessonListPage() {
         message={
           <>
             <strong>{deleteTarget ? lessonDisplayTitle(deleteTarget) : ''}</strong> 세트와 안의 문장이 모두 사라집니다.
-            되돌릴 수 없습니다.
+            삭제 후 화면 아래 <strong>실행 취소</strong>로 되돌릴 수 있습니다.
           </>
         }
         confirmLabel="삭제"

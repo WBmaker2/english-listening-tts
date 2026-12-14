@@ -20,6 +20,8 @@ import { Icon } from '../../components/icons';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { VoiceSelect } from '../../components/VoiceSelect';
 import { AudioPrepDialog } from './AudioPrepDialog';
+import { LessonSwitchDialog } from './LessonSwitchDialog';
+import type { PlayerTextScale } from '../../types';
 
 type WakeLockLike = {
   release: () => Promise<void>;
@@ -50,6 +52,12 @@ function statusLabel(
   }
 }
 
+const TEXT_SCALE_OPTIONS: { value: PlayerTextScale; label: string }[] = [
+  { value: 'normal', label: '보통' },
+  { value: 'large', label: '크게' },
+  { value: 'xlarge', label: '아주 크게' },
+];
+
 export function PlayerPage() {
   const { id } = useParams<{ id: string }>();
   const {
@@ -58,10 +66,13 @@ export function PlayerPage() {
     apiKey,
     engine,
     updateLesson,
+    updatePreferences,
     setSettingsOpen,
+    setHelpOpen,
     showToast,
   } = useAppStore();
   const lesson = lessons.find((item) => item.id === id);
+  const playerTextScale = preferences.playerTextScale;
 
   const [controller] = useState(() => new PlaybackController(engine));
   const [snapshot, setSnapshot] = useState<PlaybackSnapshot>(() =>
@@ -76,6 +87,7 @@ export function PlayerPage() {
   const [unlockOpen, setUnlockOpen] = useState(false);
   const [revealOpen, setRevealOpen] = useState(false);
   const [prepOpen, setPrepOpen] = useState(false);
+  const [switchOpen, setSwitchOpen] = useState(false);
   const [resumePoint, setResumePoint] = useState<{
     items: QueueItem[];
     index: number;
@@ -89,6 +101,17 @@ export function PlayerPage() {
       controller.stop();
     };
   }, [controller]);
+
+  useEffect(() => {
+    if (!lesson?.id) return;
+    controller.stop();
+    setCursor(0);
+    setHideText(false);
+    setRevealed(false);
+    setLocked(false);
+    setResumePoint(null);
+    setPrepOpen(false);
+  }, [controller, lesson?.id]);
 
   useEffect(() => {
     let active = true;
@@ -483,8 +506,15 @@ export function PlayerPage() {
     }));
   };
 
+  const changeTextScale = (value: PlayerTextScale) => {
+    updatePreferences({ playerTextScale: value });
+    const label =
+      TEXT_SCALE_OPTIONS.find((option) => option.value === value)?.label ?? '보통';
+    showToast(`문장 크기를 "${label}"로 바꿨습니다.`, 'success');
+  };
+
   return (
-    <div className="player-shell">
+    <div className={`player-shell text-scale-${playerTextScale}`}>
       <header className="player-top">
         <Link to="/" className="player-back" aria-label="자료 목록으로 돌아가기">
           <Icon name="back" size={20} />
@@ -495,6 +525,15 @@ export function PlayerPage() {
           <h1>{lessonDisplayTitle(lesson)}</h1>
         </div>
         <div className="player-top-actions">
+          <button
+            type="button"
+            className="icon-button player-icon"
+            onClick={() => setSwitchOpen(true)}
+            aria-label="다른 문장 세트로 바꾸기"
+            title="다른 세트"
+          >
+            <Icon name="layers" />
+          </button>
           <span className="player-count">
             <strong>{displayNumber}</strong>
             <span>/ {total || '—'}</span>
@@ -743,6 +782,22 @@ export function PlayerPage() {
               ))}
             </select>
           </label>
+          <label className="dock-field">
+            <span>문장 크기</span>
+            <select
+              value={playerTextScale}
+              onChange={(event) =>
+                changeTextScale(event.target.value as PlayerTextScale)
+              }
+              aria-label="문장 크기"
+            >
+              {TEXT_SCALE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
           <label className="dock-check">
             <input
               type="checkbox"
@@ -790,6 +845,14 @@ export function PlayerPage() {
           <span>
             <kbd>F</kbd> 전체화면
           </span>
+          <button
+            type="button"
+            className="shortcut-help-button"
+            onClick={() => setHelpOpen(true)}
+            aria-label="키보드 단축키와 수업 도움말 열기"
+          >
+            <kbd>?</kbd> 도움말
+          </button>
         </div>
       </footer>
 
@@ -828,6 +891,13 @@ export function PlayerPage() {
           lesson={lesson}
           voiceId={voiceId}
           onClose={() => setPrepOpen(false)}
+        />
+      ) : null}
+
+      {switchOpen ? (
+        <LessonSwitchDialog
+          currentLessonId={lesson.id}
+          onClose={() => setSwitchOpen(false)}
         />
       ) : null}
     </div>

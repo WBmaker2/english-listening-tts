@@ -15,6 +15,10 @@ export type GeminiModel = (typeof GEMINI_MODELS)[number]['id'];
 
 export type EngineMode = 'browser' | 'gemini' | 'auto';
 export type Theme = 'system' | 'light' | 'dark';
+export type LessonSort = 'recent' | 'title' | 'created';
+export type PlayerTextScale = 'normal' | 'large' | 'xlarge';
+
+export const APP_VERSION = '0.3.0';
 
 export type LessonSettings = {
   voiceId: string | null;
@@ -58,6 +62,8 @@ export type Preferences = {
   geminiModel: GeminiModel;
   geminiVoice: string;
   geminiRemember: boolean;
+  lessonSort: LessonSort;
+  playerTextScale: PlayerTextScale;
   defaults: PlaybackDefaults;
 };
 
@@ -91,6 +97,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   geminiModel: 'gemini-3.8-flash-lite-tts',
   geminiVoice: 'gemini:Kore',
   geminiRemember: false,
+  lessonSort: 'recent',
+  playerTextScale: 'normal',
   defaults: {
     rate: 0.9,
     gapSeconds: 3,

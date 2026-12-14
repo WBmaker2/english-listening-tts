@@ -21,6 +21,7 @@ export function LessonEditorPage() {
     engine,
     updateLesson,
     deleteLesson,
+    deleteSentence,
     exportLessons,
     setSettingsOpen,
     saveStatus,
@@ -119,11 +120,7 @@ export function LessonEditorPage() {
   };
 
   const removeSentence = (sentenceId: string) => {
-    updateLesson(lesson.id, (current) => ({
-      ...current,
-      sentences: current.sentences.filter((sentence) => sentence.id !== sentenceId),
-    }));
-    showToast('문장을 삭제했습니다.', 'success');
+    deleteSentence(lesson.id, sentenceId);
   };
 
   const moveSentence = (index: number, direction: -1 | 1) => {
@@ -629,7 +626,7 @@ export function LessonEditorPage() {
         message={
           <>
             <strong>{lessonDisplayTitle(lesson)}</strong> 세트와 안의 문장이 모두 사라집니다.
-            되돌릴 수 없습니다.
+            삭제 후 화면 아래 <strong>실행 취소</strong>로 되돌릴 수 있습니다.
           </>
         }
         confirmLabel="삭제"

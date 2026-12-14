@@ -3,7 +3,7 @@ import { useAppStore } from '../state/AppStore';
 import { Icon } from './icons';
 
 export function AppHeader() {
-  const { setUpdatesOpen, setSettingsOpen } = useAppStore();
+  const { setUpdatesOpen, setSettingsOpen, setHelpOpen } = useAppStore();
   return (
     <header className="app-header">
       <Link to="/" className="brand" aria-label="자료 목록으로 이동">
@@ -24,6 +24,15 @@ export function AppHeader() {
         >
           <Icon name="history" size={18} />
           <span>업데이트 내역</span>
+        </button>
+        <button
+          type="button"
+          className="icon-button bordered"
+          onClick={() => setHelpOpen(true)}
+          aria-label="도움말"
+          title="도움말 (? 키)"
+        >
+          <Icon name="info" />
         </button>
         <button
           type="button"
