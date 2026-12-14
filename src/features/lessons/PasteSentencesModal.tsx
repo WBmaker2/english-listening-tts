@@ -15,6 +15,9 @@ export function PasteSentencesModal({ lesson, onClose }: PasteSentencesModalProp
   const { updateLesson, showToast } = useAppStore();
   const [text, setText] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
+  const isDialogue = lesson.settings.dialogueMode;
+  const unitLabel = isDialogue ? '대사' : '문장';
+  const unitObject = isDialogue ? '대사를' : '문장을';
   const parsed = useMemo(
     () => parseSentencePaste(text, lesson.sentences),
     [text, lesson.sentences],
@@ -33,7 +36,7 @@ export function PasteSentencesModal({ lesson, onClose }: PasteSentencesModalProp
 
   const handleImport = () => {
     if (parsed.rows.length === 0) {
-      showToast('추가할 문장이 없습니다.', 'error');
+      showToast(`추가할 ${unitLabel}이 없습니다.`, 'error');
       return;
     }
     const newRows = parsed.rows.map((row) => ({ ...newSentence(row.text), ...row }));
@@ -42,7 +45,7 @@ export function PasteSentencesModal({ lesson, onClose }: PasteSentencesModalProp
       sentences: [...current.sentences, ...newRows],
     }));
     showToast(
-      `${parsed.rows.length}문장을 추가했습니다.${
+      `${parsed.rows.length}개 ${unitObject} 추가했습니다.${
         parsed.duplicates > 0 ? ` 중복 ${parsed.duplicates}개는 제외했습니다.` : ''
       }`,
       'success',
@@ -52,7 +55,7 @@ export function PasteSentencesModal({ lesson, onClose }: PasteSentencesModalProp
 
   return (
     <Modal
-      title="여러 문장 붙여넣기"
+      title={isDialogue ? '여러 대사 붙여넣기' : '여러 문장 붙여넣기'}
       eyebrow="Bulk input"
       size="lg"
       onClose={onClose}
@@ -68,15 +71,15 @@ export function PasteSentencesModal({ lesson, onClose }: PasteSentencesModalProp
             onClick={handleImport}
           >
             <Icon name="plus" size={18} />
-            {parsed.rows.length}문장 추가
+            {parsed.rows.length}{unitLabel} 추가
           </button>
         </>
       }
     >
       <div className="paste-help">
         <p>
-          <strong>한 줄에 한 문장</strong>씩 붙여넣으세요. 탭으로 구분하면 뜻·메모·발음
-          텍스트·간격·반복까지 한 번에 넣을 수 있습니다.
+          <strong>한 줄에 한 {unitLabel}</strong>씩 붙여넣으세요. 탭으로 구분하면
+          뜻·메모·발음 텍스트·간격·반복까지 한 번에 넣을 수 있습니다.
         </p>
         <code>
           I usually walk to school. {'\t'} 나는 보통 걸어서 학교에 간다. {'\t'} 메모 {'\t'} I
@@ -90,7 +93,7 @@ export function PasteSentencesModal({ lesson, onClose }: PasteSentencesModalProp
       </div>
 
       <label className="field">
-        <span className="field-label">문장 목록</span>
+        <span className="field-label">{unitLabel} 목록</span>
         <textarea
           className="input paste-textarea"
           rows={10}
@@ -119,7 +122,7 @@ export function PasteSentencesModal({ lesson, onClose }: PasteSentencesModalProp
           onChange={(event) => handleFile(event.target.files?.[0])}
         />
         <span className="paste-count">
-          추가 예정 <strong>{parsed.rows.length}</strong>문장
+          추가 예정 <strong>{parsed.rows.length}</strong>{unitLabel}
           {parsed.duplicates > 0 ? ` · 중복 ${parsed.duplicates}개 제외` : ''}
         </span>
       </div>

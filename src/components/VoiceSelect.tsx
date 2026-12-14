@@ -8,13 +8,26 @@ type VoiceSelectProps = {
   onChange: (voiceId: string) => void;
   disabled?: boolean;
   variant?: 'editor' | 'player';
+  ariaLabel?: string;
+  placeholder?: string;
 };
 
+function genderLabel(voice: TtsVoice): string | null {
+  if (voice.gender === 'male') return '남성';
+  if (voice.gender === 'female') return '여성';
+  return null;
+}
+
 function optionLabel(voice: TtsVoice): string {
+  const gender = genderLabel(voice);
   if (voice.engine === 'gemini') {
-    return `${voice.name} · Gemini · ${voice.description ?? '영어'}`;
+    return `${voice.name} · Gemini · ${gender ? `${gender} · ` : ''}${
+      voice.description ?? '영어'
+    }`;
   }
-  return `${voice.name} · 브라우저 · ${voice.lang}${voice.natural ? ' · 자연 음성' : ''}`;
+  return `${voice.name} · 브라우저 · ${voice.lang}${gender ? ` · ${gender}` : ''}${
+    voice.natural ? ' · 자연 음성' : ''
+  }`;
 }
 
 function fallbackLabel(value: string): string {
@@ -31,6 +44,8 @@ export function VoiceSelect({
   onChange,
   disabled = false,
   variant = 'editor',
+  ariaLabel = '목소리 선택',
+  placeholder = '목소리를 선택하세요',
 }: VoiceSelectProps) {
   const catalog = useMemo(() => buildVoiceCatalog(voices), [voices]);
   const [showAll, setShowAll] = useState(false);
@@ -65,8 +80,13 @@ export function VoiceSelect({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         disabled={disabled}
-        aria-label="목소리 선택"
+        aria-label={ariaLabel}
       >
+        {!value ? (
+          <option value="" disabled>
+            {placeholder}
+          </option>
+        ) : null}
         {!currentInList && value ? (
           <option value={value}>{fallbackLabel(value)}</option>
         ) : null}

@@ -13,6 +13,7 @@ type LessonCardProps = {
 };
 
 function voiceLabel(lesson: Lesson): string {
+  if (lesson.settings.dialogueMode) return '남·여 대화';
   const voiceId = lesson.settings.voiceId;
   if (voiceId?.startsWith('gemini:')) return 'Gemini 음성';
   if (voiceId?.startsWith('browser:')) return '브라우저 음성';

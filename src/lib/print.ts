@@ -1,4 +1,5 @@
 import type { Lesson } from '../types';
+import { buildSpeakerAssignments } from '../player/queue';
 import { formatDate } from './utils';
 
 function escapeHtml(value: string): string {
@@ -16,6 +17,7 @@ export function buildAnswerSheetHtml(lesson: Lesson): string {
   const sentences = lesson.sentences.filter(
     (sentence) => sentence.text.trim() || sentence.speakText?.trim(),
   );
+  const speakerMap = buildSpeakerAssignments(sentences, lesson.settings);
   const questionRows = sentences
     .map(
       (_, index) => `
@@ -31,7 +33,15 @@ export function buildAnswerSheetHtml(lesson: Lesson): string {
       (sentence, index) => `
         <tr>
           <td class="num">${index + 1}</td>
-          <td class="sentence">${escapeHtml(sentence.text || sentence.speakText || '')}</td>
+          <td class="sentence">${escapeHtml(
+            `${
+              lesson.settings.dialogueMode && speakerMap.get(sentence.id)
+                ? speakerMap.get(sentence.id) === 'male'
+                  ? '남: '
+                  : '여: '
+                : ''
+            }${sentence.text || sentence.speakText || ''}`,
+          )}</td>
           <td class="translation">${escapeHtml(sentence.translation ?? '')}</td>
         </tr>`,
     )

@@ -1,5 +1,6 @@
 import type { SpeakOptions, TtsEngine, TtsVoice } from './types';
 import { splitForSpeech } from '../lib/utils';
+import { inferBrowserVoiceGender } from '../lib/voiceGender';
 
 const ABORT_ERROR = () =>
   new DOMException('재생이 취소되었습니다.', 'AbortError');
@@ -50,6 +51,7 @@ export class BrowserTtsEngine implements TtsEngine {
         engine: 'browser',
         name: voice.name,
         lang: voice.lang,
+        gender: inferBrowserVoiceGender(voice.name),
         natural: isNaturalVoice(voice.name),
       }))
       .sort((a, b) => {

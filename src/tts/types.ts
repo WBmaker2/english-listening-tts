@@ -12,6 +12,7 @@ export type TtsVoice = {
 
 export type SpeakOptions = {
   voiceId: string;
+  fallbackVoiceId?: string;
   rate: number;
   volume: number;
   signal: AbortSignal;

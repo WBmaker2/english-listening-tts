@@ -6,10 +6,16 @@ import { PlaybackController, type PlaybackSnapshot } from '../../player/Playback
 import {
   buildQueue,
   buildSingleItem,
+  buildSpeakerAssignments,
   withGapOverride,
   type QueueItem,
 } from '../../player/queue';
-import { resolveVoiceId } from '../../lib/voice';
+import {
+  browserFallbackForGender,
+  resolveDialogueVoicePair,
+  resolveVoiceId,
+  voiceDisplayName,
+} from '../../lib/voice';
 import {
   isButtonTarget,
   isEditableTarget,
@@ -20,6 +26,7 @@ import { Icon } from '../../components/icons';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { VoiceSelect } from '../../components/VoiceSelect';
 import { AudioPrepDialog } from './AudioPrepDialog';
+import { DialogueVoicesDialog } from './DialogueVoicesDialog';
 import { LessonSwitchDialog } from './LessonSwitchDialog';
 import type { PlayerTextScale } from '../../types';
 
@@ -88,6 +95,7 @@ export function PlayerPage() {
   const [revealOpen, setRevealOpen] = useState(false);
   const [prepOpen, setPrepOpen] = useState(false);
   const [switchOpen, setSwitchOpen] = useState(false);
+  const [dialogueVoicesOpen, setDialogueVoicesOpen] = useState(false);
   const [resumePoint, setResumePoint] = useState<{
     items: QueueItem[];
     index: number;
@@ -111,6 +119,7 @@ export function PlayerPage() {
     setLocked(false);
     setResumePoint(null);
     setPrepOpen(false);
+    setDialogueVoicesOpen(false);
   }, [controller, lesson?.id]);
 
   useEffect(() => {
@@ -141,10 +150,62 @@ export function PlayerPage() {
 
   const savedVoiceId = lesson?.settings.voiceId ?? null;
   const voiceId = resolveVoiceId(voices, savedVoiceId, preferences.engineMode);
+  const dialogueMode = lesson?.settings.dialogueMode ?? false;
+  const dialoguePair = useMemo(
+    () =>
+      resolveDialogueVoicePair(
+        voices,
+        lesson?.settings,
+        preferences.engineMode,
+      ),
+    [
+      lesson?.settings.dialogueFemaleVoiceId,
+      lesson?.settings.dialogueMaleVoiceId,
+      preferences.engineMode,
+      voices,
+    ],
+  );
+  const maleDialogueVoiceId = dialogueMode
+    ? dialoguePair.male ?? voiceId
+    : null;
+  const femaleDialogueVoiceId = dialogueMode
+    ? dialoguePair.female ?? voiceId
+    : null;
+  const voiceBySpeaker = useMemo(
+    () =>
+      dialogueMode
+        ? {
+            male: maleDialogueVoiceId ?? voiceId,
+            female: femaleDialogueVoiceId ?? voiceId,
+          }
+        : undefined,
+    [dialogueMode, femaleDialogueVoiceId, maleDialogueVoiceId, voiceId],
+  );
+  const fallbackBySpeaker = useMemo(
+    () =>
+      dialogueMode
+        ? {
+            male: browserFallbackForGender(voices, 'male') ?? 'browser:default',
+            female:
+              browserFallbackForGender(voices, 'female') ?? 'browser:default',
+          }
+        : undefined,
+    [dialogueMode, voices],
+  );
+  const speakerAssignments = useMemo(
+    () =>
+      lesson
+        ? buildSpeakerAssignments(lesson.sentences, lesson.settings)
+        : new Map(),
+    [lesson],
+  );
+
   useEffect(() => {
     if (!lesson) return;
     controller.setOptions({
       voiceId,
+      voiceBySpeaker,
+      fallbackBySpeaker,
       rate: lesson.settings.rate,
       volume: 1,
       gapSeconds: lesson.settings.gapSeconds,
@@ -152,6 +213,8 @@ export function PlayerPage() {
   }, [
     controller,
     voiceId,
+    voiceBySpeaker,
+    fallbackBySpeaker,
     lesson?.settings.rate,
     lesson?.settings.gapSeconds,
     lesson,
@@ -179,6 +242,10 @@ export function PlayerPage() {
       : Math.min(cursor, Math.max(0, playable.length - 1));
   const displayEntry = playable[displayCursor];
   const displaySentence = displayEntry?.sentence;
+  const currentSpeaker = dialogueMode
+    ? snapshot.currentItem?.speaker ??
+      (displaySentence ? speakerAssignments.get(displaySentence.id) ?? null : null)
+    : null;
   const activeQuestionNumber = snapshot.currentItem
     ? snapshot.currentItem.questionIndex + 1
     : 0;
@@ -296,7 +363,12 @@ export function PlayerPage() {
     setCursor(playableIndex);
     setResumePoint(null);
     controller.startSingle(
-      buildSingleItem(entry.sentence, entry.index, lesson.settings.gapSeconds),
+      buildSingleItem(
+        entry.sentence,
+        entry.index,
+        lesson.settings.gapSeconds,
+        speakerAssignments.get(entry.sentence.id) ?? null,
+      ),
     );
   };
 
@@ -569,6 +641,12 @@ export function PlayerPage() {
             {statusLabel(snapshot.status, gapSeconds, gapPrefix)}
           </span>
           {hideText ? <span className="status-pill mode-pill">문제 모드</span> : null}
+          {dialogueMode ? (
+            <span className="status-pill soft dialogue-pill">
+              <Icon name="layers" size={14} />
+              남·여 대화
+            </span>
+          ) : null}
           {locked ? (
             <span className="status-pill soft lock-pill">
               <Icon name="key" size={14} />
@@ -590,6 +668,13 @@ export function PlayerPage() {
         </div>
 
         <div className="player-content" aria-live="polite">
+          {dialogueMode && currentSpeaker ? (
+            <span
+              className={`player-speaker player-speaker-${currentSpeaker}`}
+            >
+              {currentSpeaker === 'male' ? '남성' : '여성'}
+            </span>
+          ) : null}
           {hideText && !revealed ? (
             <div className="problem-card">
               <p className="eyebrow">Listening test</p>
@@ -724,16 +809,36 @@ export function PlayerPage() {
           <span style={{ width: `${Math.min(100, Math.max(0, progressPercent))}%` }} />
         </div>
         <div className="player-dock-row">
-          <div className="dock-field voice-dock">
-            <span>목소리</span>
-            <VoiceSelect
-              voices={voices}
-              value={voiceId}
-              onChange={(nextVoice) => updateSettings({ voiceId: nextVoice })}
-              disabled={locked}
-              variant="player"
-            />
-          </div>
+          {dialogueMode ? (
+            <button
+              type="button"
+              className="dock-field dialogue-voice-summary"
+              onClick={() => setDialogueVoicesOpen(true)}
+              disabled={locked || voices.length === 0}
+              title={
+                locked
+                  ? '시험 잠금 중에는 목소리를 바꿀 수 없습니다'
+                  : '남성·여성 대화 목소리 바꾸기'
+              }
+            >
+              <span>대화 목소리</span>
+              <strong>
+                남 {voiceDisplayName(voices, maleDialogueVoiceId)} · 여{' '}
+                {voiceDisplayName(voices, femaleDialogueVoiceId)}
+              </strong>
+            </button>
+          ) : (
+            <div className="dock-field voice-dock">
+              <span>목소리</span>
+              <VoiceSelect
+                voices={voices}
+                value={voiceId}
+                onChange={(nextVoice) => updateSettings({ voiceId: nextVoice })}
+                disabled={locked}
+                variant="player"
+              />
+            </div>
+          )}
           <label className="dock-field">
             <span>속도</span>
             <select
@@ -805,10 +910,16 @@ export function PlayerPage() {
               onChange={(event) =>
                 updateSettings({ shuffle: event.target.checked })
               }
-              disabled={locked}
+              disabled={locked || dialogueMode}
+              title={
+                dialogueMode
+                  ? '대화 모드에서는 질문·대답 순서를 지키기 위해 순서 섞기를 사용하지 않습니다'
+                  : undefined
+              }
             />
             <Icon name="shuffle" size={15} />
             순서 섞기
+            {dialogueMode ? ' (대화 모드에서는 사용 안 함)' : ''}
           </label>
           <label className="dock-field">
             <span>답안 시간</span>
@@ -890,7 +1001,16 @@ export function PlayerPage() {
         <AudioPrepDialog
           lesson={lesson}
           voiceId={voiceId}
+          voiceBySpeaker={voiceBySpeaker}
           onClose={() => setPrepOpen(false)}
+        />
+      ) : null}
+
+      {dialogueVoicesOpen && dialogueMode ? (
+        <DialogueVoicesDialog
+          lesson={lesson}
+          voices={voices}
+          onClose={() => setDialogueVoicesOpen(false)}
         />
       ) : null}
 

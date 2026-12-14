@@ -59,7 +59,7 @@ export class TtsRouter implements TtsEngine {
         this.active = this.browser;
         return this.browser.speak(text, {
           ...speakOptions,
-          voiceId: 'browser:default',
+          voiceId: speakOptions.fallbackVoiceId ?? 'browser:default',
         });
       }
 
@@ -73,7 +73,7 @@ export class TtsRouter implements TtsEngine {
         this.active = this.browser;
         return this.browser.speak(text, {
           ...speakOptions,
-          voiceId: 'browser:default',
+          voiceId: speakOptions.fallbackVoiceId ?? 'browser:default',
         });
       }
 
@@ -99,7 +99,7 @@ export class TtsRouter implements TtsEngine {
         this.active = this.browser;
         return this.browser.speak(text, {
           ...speakOptions,
-          voiceId: 'browser:default',
+          voiceId: speakOptions.fallbackVoiceId ?? 'browser:default',
         });
       }
     }

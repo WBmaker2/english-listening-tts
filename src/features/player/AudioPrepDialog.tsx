@@ -1,16 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Lesson } from '../../types';
+import type { Lesson, Speaker } from '../../types';
 import { useAppStore } from '../../state/AppStore';
+import { buildQueue } from '../../player/queue';
 import { Icon } from '../../components/icons';
 import { Modal } from '../../components/Modal';
 
 type AudioPrepDialogProps = {
   lesson: Lesson;
   voiceId: string;
+  voiceBySpeaker?: Partial<Record<Speaker, string>>;
   onClose: () => void;
 };
 
-export function AudioPrepDialog({ lesson, voiceId, onClose }: AudioPrepDialogProps) {
+type PrepItem = {
+  text: string;
+  voiceId: string;
+};
+
+export function AudioPrepDialog({
+  lesson,
+  voiceId,
+  voiceBySpeaker,
+  onClose,
+}: AudioPrepDialogProps) {
   const { engine, showToast } = useAppStore();
   const [status, setStatus] = useState<'idle' | 'running' | 'done'>('idle');
   const [progress, setProgress] = useState(0);
@@ -24,19 +36,29 @@ export function AudioPrepDialog({ lesson, voiceId, onClose }: AudioPrepDialogPro
     };
   }, []);
 
-  const texts = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          lesson.sentences
-            .map((sentence) => sentence.speakText?.trim() || sentence.text.trim())
-            .filter(Boolean),
-        ),
-      ),
-    [lesson.sentences],
-  );
+  const prepItems = useMemo(() => {
+    const queue = buildQueue(lesson.sentences, lesson.settings);
+    const seen = new Set<string>();
+    const items: PrepItem[] = [];
+    for (const item of queue) {
+      const text = item.speakText.trim();
+      if (!text) continue;
+      const itemVoiceId =
+        (item.speaker && voiceBySpeaker?.[item.speaker]) || voiceId;
+      const key = `${itemVoiceId}|${text}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      items.push({ text, voiceId: itemVoiceId });
+    }
+    return items;
+  }, [lesson.sentences, lesson.settings, voiceBySpeaker, voiceId]);
 
-  const isGemini = voiceId.startsWith('gemini:');
+  const geminiItems = useMemo(
+    () => prepItems.filter((item) => item.voiceId.startsWith('gemini:')),
+    [prepItems],
+  );
+  const browserCount = prepItems.length - geminiItems.length;
+  const isGemini = geminiItems.length > 0;
   const hasKey = engine.hasGemini();
 
   const start = async () => {
@@ -52,12 +74,13 @@ export function AudioPrepDialog({ lesson, voiceId, onClose }: AudioPrepDialogPro
     setStatus('running');
     setProgress(0);
     setFailures(0);
-    setTotal(texts.length);
+    setTotal(geminiItems.length);
     let failed = 0;
-    for (let index = 0; index < texts.length; index += 1) {
+    for (let index = 0; index < geminiItems.length; index += 1) {
       if (cancelled.current) return;
+      const item = geminiItems[index]!;
       try {
-        await engine.prefetch(texts[index]!, voiceId);
+        await engine.prefetch(item.text, item.voiceId);
       } catch {
         failed += 1;
       }
@@ -98,7 +121,12 @@ export function AudioPrepDialog({ lesson, voiceId, onClose }: AudioPrepDialogPro
               type="button"
               className="btn btn-primary"
               onClick={start}
-              disabled={status === 'running' || texts.length === 0 || !isGemini || !hasKey}
+              disabled={
+                status === 'running' ||
+                geminiItems.length === 0 ||
+                !isGemini ||
+                !hasKey
+              }
             >
               <Icon name="download" size={18} />
               {status === 'running' ? '준비 중…' : '준비 시작'}
@@ -112,18 +140,28 @@ export function AudioPrepDialog({ lesson, voiceId, onClose }: AudioPrepDialogPro
           <Icon name="download" size={24} />
         </span>
         <div>
-          <strong>{texts.length}개 문장</strong>
+          <strong>
+            {geminiItems.length}개 Gemini 대사
+            {browserCount > 0 ? ` · 브라우저 ${browserCount}개` : ''}
+          </strong>
           <p>
-            Gemini 음성을 미리 만들어 브라우저에 저장합니다. 같은 문장은 한 번만
-            생성하며, 저장된 음성은 네트워크가 끊겨도 재생됩니다.
+            Gemini 음성을 미리 만들어 브라우저에 저장합니다. 같은 대사와 같은
+            목소리 조합은 한 번만 생성하며, 저장된 음성은 네트워크가 끊겨도
+            재생됩니다.
           </p>
         </div>
       </div>
 
       {!isGemini ? (
         <p className="inline-message inline-message-info">
-          현재 목소리는 브라우저 음성이라 미리 준비가 필요 없습니다. Gemini 음성을
-          선택하면 네트워크 없이 쓸 오디오를 준비할 수 있습니다.
+          현재 목소리는 모두 브라우저 음성이라 미리 준비가 필요 없습니다. Gemini
+          음성을 선택하면 네트워크 없이 쓸 오디오를 준비할 수 있습니다.
+        </p>
+      ) : null}
+      {browserCount > 0 && isGemini ? (
+        <p className="inline-message inline-message-info">
+          브라우저 음성 {browserCount}개는 기기에 설치된 음성을 쓰므로 준비하지
+          않아도 됩니다.
         </p>
       ) : null}
       {isGemini && !hasKey ? (
@@ -147,7 +185,7 @@ export function AudioPrepDialog({ lesson, voiceId, onClose }: AudioPrepDialogPro
             <p className={`inline-message ${failures > 0 ? 'inline-message-error' : 'inline-message-success'}`}>
               {failures > 0
                 ? `${total - failures}개 성공, ${failures}개 실패했습니다. 키와 무료 한도를 확인해 주세요.`
-                : `${total}개 문장의 오디오를 모두 준비했습니다.`}
+                : `${total}개 대사의 오디오를 모두 준비했습니다.`}
             </p>
           ) : null}
         </div>

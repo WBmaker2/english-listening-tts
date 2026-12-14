@@ -78,6 +78,31 @@ describe('lesson storage', () => {
     expect(loaded.lessons[0]?.settings.answerSeconds).toBe(0);
   });
 
+  it('fills dialogue defaults for lessons saved before dialogue mode', () => {
+    const lesson = makeLesson('old-dialogue');
+    const settings = lesson.settings as Partial<Lesson['settings']>;
+    delete settings.dialogueMode;
+    delete settings.dialogueMaleVoiceId;
+    delete settings.dialogueFemaleVoiceId;
+    delete settings.dialogueStartSpeaker;
+    saveLessons([lesson]);
+    const loaded = loadLessons();
+    expect(loaded.error).toBeUndefined();
+    expect(loaded.lessons[0]?.settings.dialogueMode).toBe(false);
+    expect(loaded.lessons[0]?.settings.dialogueMaleVoiceId).toBeNull();
+    expect(loaded.lessons[0]?.settings.dialogueFemaleVoiceId).toBeNull();
+    expect(loaded.lessons[0]?.settings.dialogueStartSpeaker).toBe('male');
+  });
+
+  it('treats an invalid speaker as automatic', () => {
+    const lesson = makeLesson('bad-speaker');
+    (lesson.sentences[0] as { speaker?: string }).speaker = 'other';
+    saveLessons([lesson]);
+    const loaded = loadLessons();
+    expect(loaded.error).toBeUndefined();
+    expect(loaded.lessons[0]?.sentences[0]?.speaker).toBeUndefined();
+  });
+
   it('parses an export bundle and rejects invalid data', () => {
     const bundle = buildExportBundle([makeLesson()]);
     const parsed = parseExportBundle(JSON.stringify(bundle));
@@ -109,6 +134,24 @@ describe('lesson storage', () => {
     const text = JSON.stringify(bundle);
     expect(text).not.toContain('AIza');
     expect(text.toLowerCase()).not.toContain('apikey');
+  });
+
+  it('round-trips dialogue settings and speaker through export JSON', () => {
+    const lesson = makeLesson('dialogue');
+    lesson.settings = {
+      ...lesson.settings,
+      dialogueMode: true,
+      dialogueMaleVoiceId: 'browser:male',
+      dialogueFemaleVoiceId: 'browser:female',
+      dialogueStartSpeaker: 'female',
+    };
+    lesson.sentences[0] = { ...lesson.sentences[0]!, speaker: 'male' };
+    const parsed = parseExportBundle(
+      JSON.stringify(buildExportBundle([lesson])),
+    );
+    expect(parsed.lessons[0]?.settings.dialogueMode).toBe(true);
+    expect(parsed.lessons[0]?.settings.dialogueStartSpeaker).toBe('female');
+    expect(parsed.lessons[0]?.sentences[0]?.speaker).toBe('male');
   });
 });
 

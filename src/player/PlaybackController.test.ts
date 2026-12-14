@@ -7,6 +7,8 @@ import type { Sentence } from '../types';
 class FakeEngine implements TtsEngine {
   readonly id = 'browser' as const;
   calls: string[] = [];
+  voices: string[] = [];
+  fallbacks: Array<string | undefined> = [];
   paused = 0;
   resumed = 0;
   canceled = 0;
@@ -18,6 +20,8 @@ class FakeEngine implements TtsEngine {
 
   speak(text: string, options: SpeakOptions): Promise<void> {
     this.calls.push(text);
+    this.voices.push(options.voiceId);
+    this.fallbacks.push(options.fallbackVoiceId);
     return new Promise((resolve, reject) => {
       this.resolvers.push(resolve);
       options.signal.addEventListener(
@@ -120,6 +124,45 @@ describe('PlaybackController', () => {
     controller.startSingle(buildSingleItem(sentences[0]!, 0));
     expect(listener).toHaveBeenCalled();
     unsubscribe();
+    controller.destroy();
+  });
+
+  it('uses the voice assigned to each dialogue turn and its fallback', () => {
+    const engine = new FakeEngine();
+    const controller = new PlaybackController(engine);
+    controller.setOptions({
+      voiceId: 'browser:default',
+      voiceBySpeaker: {
+        male: 'browser:male',
+        female: 'browser:female',
+      },
+      fallbackBySpeaker: {
+        male: 'browser:male-fallback',
+        female: 'browser:female-fallback',
+      },
+      rate: 0.9,
+      volume: 1,
+      gapSeconds: 1,
+    });
+    controller.start(
+      buildQueue(sentences, {
+        repeatCount: 1,
+        shuffle: false,
+        gapSeconds: 3,
+        dialogueMode: true,
+        dialogueStartSpeaker: 'male',
+      }),
+      0,
+    );
+    expect(engine.voices).toEqual(['browser:male']);
+    expect(engine.fallbacks).toEqual(['browser:male-fallback']);
+
+    controller.next();
+    expect(engine.voices).toEqual(['browser:male', 'browser:female']);
+    expect(engine.fallbacks).toEqual([
+      'browser:male-fallback',
+      'browser:female-fallback',
+    ]);
     controller.destroy();
   });
 });

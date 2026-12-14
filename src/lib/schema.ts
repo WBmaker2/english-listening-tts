@@ -11,6 +11,7 @@ const sentenceSchema = z.object({
   speakText: z.string().max(500).optional(),
   gapSeconds: z.number().min(1).max(10).optional(),
   repeatCount: z.number().int().min(1).max(3).optional(),
+  speaker: z.enum(['male', 'female']).optional().catch(undefined),
 });
 
 const settingsSchema = z.object({
@@ -20,6 +21,10 @@ const settingsSchema = z.object({
   repeatCount: z.number().int().min(1).max(3),
   shuffle: z.boolean(),
   answerSeconds: z.number().int().min(0).max(120).default(0),
+  dialogueMode: z.boolean().default(false),
+  dialogueMaleVoiceId: z.string().nullable().default(null),
+  dialogueFemaleVoiceId: z.string().nullable().default(null),
+  dialogueStartSpeaker: z.enum(['male', 'female']).default('male').catch('male'),
 });
 
 export const lessonSchema = z.object({

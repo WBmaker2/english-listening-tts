@@ -1,4 +1,5 @@
 import type { TtsEngine } from '../tts';
+import type { Speaker } from '../types';
 import type { QueueItem } from './queue';
 import { gapAfterItem } from './queue';
 
@@ -6,6 +7,8 @@ export type PlaybackStatus = 'idle' | 'playing' | 'paused' | 'gap' | 'finished';
 
 export type PlaybackOptions = {
   voiceId: string;
+  voiceBySpeaker?: Partial<Record<Speaker, string>>;
+  fallbackBySpeaker?: Partial<Record<Speaker, string>>;
   rate: number;
   volume: number;
   gapSeconds: number;
@@ -220,7 +223,8 @@ export class PlaybackController {
 
       try {
         await this.engine.speak(item.speakText, {
-          voiceId: this.options.voiceId,
+          voiceId: this.voiceFor(item),
+          fallbackVoiceId: this.fallbackVoiceFor(item),
           rate: this.options.rate,
           volume: this.options.volume,
           signal: abort.signal,
@@ -250,7 +254,10 @@ export class PlaybackController {
         return;
       }
 
-      const prefetch = this.engine.prefetch?.(next.speakText, this.options.voiceId);
+      const prefetch = this.engine.prefetch?.(
+        next.speakText,
+        this.voiceFor(next),
+      );
       prefetch?.catch(() => undefined);
 
       const gap = gapAfterItem(item, next);
@@ -302,6 +309,19 @@ export class PlaybackController {
       window.clearInterval(this.gapTimer);
       this.gapTimer = null;
     }
+  }
+
+  private voiceFor(item: QueueItem): string {
+    if (item.speaker) {
+      const voice = this.options.voiceBySpeaker?.[item.speaker];
+      if (voice) return voice;
+    }
+    return this.options.voiceId;
+  }
+
+  private fallbackVoiceFor(item: QueueItem): string | undefined {
+    if (!item.speaker) return undefined;
+    return this.options.fallbackBySpeaker?.[item.speaker];
   }
 
   private stopInternal(): void {

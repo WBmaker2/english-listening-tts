@@ -17,8 +17,10 @@ export type EngineMode = 'browser' | 'gemini' | 'auto';
 export type Theme = 'system' | 'light' | 'dark';
 export type LessonSort = 'recent' | 'title' | 'created';
 export type PlayerTextScale = 'normal' | 'large' | 'xlarge';
+export type Speaker = 'male' | 'female';
+export type DialogueStartSpeaker = Speaker;
 
-export const APP_VERSION = '0.3.0';
+export const APP_VERSION = '0.4.0';
 
 export type LessonSettings = {
   voiceId: string | null;
@@ -27,6 +29,10 @@ export type LessonSettings = {
   repeatCount: number;
   shuffle: boolean;
   answerSeconds: number;
+  dialogueMode: boolean;
+  dialogueMaleVoiceId: string | null;
+  dialogueFemaleVoiceId: string | null;
+  dialogueStartSpeaker: DialogueStartSpeaker;
 };
 
 export type Sentence = {
@@ -37,6 +43,7 @@ export type Sentence = {
   speakText?: string;
   gapSeconds?: number;
   repeatCount?: number;
+  speaker?: Speaker;
 };
 
 export type Lesson = {
@@ -88,6 +95,10 @@ export const DEFAULT_SETTINGS: LessonSettings = {
   repeatCount: 1,
   shuffle: false,
   answerSeconds: 0,
+  dialogueMode: false,
+  dialogueMaleVoiceId: null,
+  dialogueFemaleVoiceId: null,
+  dialogueStartSpeaker: 'male',
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {

@@ -1,6 +1,6 @@
 import type { Sentence } from '../types';
 
-export type ParsedSentenceRow = Omit<Sentence, 'id'>;
+export type ParsedSentenceRow = Omit<Sentence, 'id' | 'speaker'>;
 
 export type SentenceParseResult = {
   rows: ParsedSentenceRow[];

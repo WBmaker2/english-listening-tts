@@ -1,4 +1,5 @@
-import type { LessonSettings, Sentence } from '../types';
+import type { LessonSettings, Sentence, Speaker } from '../types';
+import { oppositeSpeaker } from '../lib/voiceGender';
 
 export type QueueItem = {
   sentenceId: string;
@@ -9,7 +10,14 @@ export type QueueItem = {
   repeatIndex: number;
   repeatTotal: number;
   gapMs: number;
+  speaker: Speaker | null;
 };
+
+export type QueueSettings = Pick<
+  LessonSettings,
+  'repeatCount' | 'shuffle' | 'gapSeconds'
+> &
+  Partial<Pick<LessonSettings, 'dialogueMode' | 'dialogueStartSpeaker'>>;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -28,16 +36,47 @@ function hasSpeakableText(sentence: Sentence): boolean {
   return Boolean(sentence.text.trim() || sentence.speakText?.trim());
 }
 
+/**
+ * 대화 모드에서 대사(줄)별 화자를 배정한다.
+ * 문장 부호가 아니라 입력된 줄 순서를 기준으로 하고, 명시된 화자가 있으면 그 값을 우선한다.
+ */
+export function buildSpeakerAssignments(
+  sentences: Sentence[],
+  settings: Pick<LessonSettings, 'dialogueMode'> &
+    Partial<Pick<LessonSettings, 'dialogueStartSpeaker'>>,
+): Map<string, Speaker> {
+  const assignments = new Map<string, Speaker>();
+  if (!settings.dialogueMode) return assignments;
+
+  let lastSpeaker: Speaker | null = null;
+  const start = settings.dialogueStartSpeaker ?? 'male';
+  for (const sentence of sentences) {
+    if (!hasSpeakableText(sentence)) continue;
+    const speaker: Speaker =
+      sentence.speaker ??
+      (lastSpeaker === null ? start : oppositeSpeaker(lastSpeaker));
+    assignments.set(sentence.id, speaker);
+    lastSpeaker = speaker;
+  }
+  return assignments;
+}
+
 export function buildQueue(
   sentences: Sentence[],
-  settings: Pick<LessonSettings, 'repeatCount' | 'shuffle' | 'gapSeconds'>,
+  settings: QueueSettings,
 ): QueueItem[] {
+  const dialogueMode = settings.dialogueMode ?? false;
   const entries = sentences
     .map((sentence, sourceIndex) => ({ sentence, sourceIndex }))
     .filter(({ sentence }) => hasSpeakableText(sentence));
-  const ordered = settings.shuffle ? shuffle(entries) : entries;
+  const ordered =
+    dialogueMode || !settings.shuffle ? entries : shuffle(entries);
   const globalRepeat = clamp(settings.repeatCount, 1, 3);
   const globalGapMs = clamp(settings.gapSeconds, 1, 10) * 1000;
+  const speakers = buildSpeakerAssignments(sentences, {
+    dialogueMode,
+    dialogueStartSpeaker: settings.dialogueStartSpeaker,
+  });
 
   return ordered.flatMap(({ sentence, sourceIndex }, questionIndex) => {
     const repeatTotal = clamp(sentence.repeatCount ?? globalRepeat, 1, 3);
@@ -53,6 +92,7 @@ export function buildQueue(
       repeatIndex,
       repeatTotal,
       gapMs,
+      speaker: speakers.get(sentence.id) ?? null,
     }));
   });
 }
@@ -61,6 +101,7 @@ export function buildSingleItem(
   sentence: Sentence,
   sourceIndex: number,
   fallbackGapSeconds = 3,
+  speaker: Speaker | null = null,
 ): QueueItem {
   return {
     sentenceId: sentence.id,
@@ -71,6 +112,7 @@ export function buildSingleItem(
     repeatIndex: 0,
     repeatTotal: 1,
     gapMs: clamp(sentence.gapSeconds ?? fallbackGapSeconds, 1, 10) * 1000,
+    speaker,
   };
 }
 
