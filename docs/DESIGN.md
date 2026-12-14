@@ -8,7 +8,7 @@
 | 문서 버전 | 0.4 |
 | 구현 버전 | 0.3.0 |
 | 배포 주소 | https://wbmaker2.github.io/english-listening-tts/ |
-| 상태 | 구현 완료 (v0.3.0) |
+| 상태 | 구현·배포 완료 (v0.3.0) |
 
 ---
 

@@ -8,7 +8,7 @@
 - **업데이트 내역**: [docs/UPDATELOG.md](docs/UPDATELOG.md)
 - **v0.3.0 구현 계획**: [docs/IMPLEMENTATION_PLAN_2026-12-14.md](docs/IMPLEMENTATION_PLAN_2026-12-14.md)
 - **QA 점검표**: [docs/QA_CHECKLIST.md](docs/QA_CHECKLIST.md)
-- **현재 상태**: v0.3.0 구현 완료
+- **현재 상태**: v0.3.0 구현·배포 완료
 - **배포 주소**: https://wbmaker2.github.io/english-listening-tts/
 
 ## 주요 기능

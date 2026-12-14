@@ -11,7 +11,7 @@
 - v0.3.0 구현 계획 문서(`docs/IMPLEMENTATION_PLAN_2026-12-14.md`)와 QA 점검표(`docs/QA_CHECKLIST.md`)를 만들었습니다.
 - 단위·컴포넌트 테스트를 43개에서 54개로 늘렸습니다. ego-browser로 데스크톱과 390px 모바일 화면의 주요 흐름을 확인했습니다.
 - 실제 교실 기기(Windows Edge 음성, iPad 첫 클릭 재생, Android Chrome, 프로젝터 가독성, 학교 네트워크 Gemini 차단) 점검 항목은 QA 점검표에 남겨 두었습니다.
-- GitHub Pages 배포 주소: https://wbmaker2.github.io/english-listening-tts/
+- GitHub Pages 배포를 완료했습니다: https://wbmaker2.github.io/english-listening-tts/
 
 ## 2026-12-10
 
